@@ -94,6 +94,7 @@ public class Shift {
         locationIsRequired();
         locationTextValidSize();
         startBeforeEnd();
+        participantsLimitIsPositive();
     }
 
     private void startBeforeEnd() {
@@ -136,6 +137,12 @@ public class Shift {
         String trimmedLocation = this.location.trim();
         if (trimmedLocation.length() < 20 || trimmedLocation.length() > 200) {
             throw new HEException(SHIFT_LOCATION_LENGTH_INVALID, this.location); 
+        }
+    }
+
+    private void participantsLimitIsPositive() {
+        if (this.participantsLimit <= 0) {
+            throw new HEException(SHIFT_PARTICIPANTS_LIMIT_MUST_BE_POSITIVE);
         }
     }
 }
