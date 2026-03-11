@@ -88,6 +88,7 @@ public class Shift {
 
     private void verifyInvariants() {
         activityIsRequired();
+        activityIsApproved();
         startTimeIsRequired();
         endTimeIsRequired();
         participantsLimitIsRequired();
@@ -102,6 +103,12 @@ public class Shift {
     private void activityIsRequired() {
         if (this.activity == null) {
             throw new HEException(SHIFT_ACTIVITY_INVALID);
+        }
+    }
+    
+    private void activityIsApproved() {
+        if (this.activity.getState() != Activity.State.APPROVED) {
+            throw new HEException(SHIFT_ACTIVITY_NOT_APPROVED);
         }
     }
 
