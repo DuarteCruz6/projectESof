@@ -69,6 +69,7 @@ public enum ErrorMessage {
 
     // Shift
     SHIFT_ACTIVITY_INVALID("Shift activity is missing"),
+    SHIFT_ACTIVITY_NOT_APPROVED("Shift activity is not approved"),
     SHIFT_LOCATION_INVALID("Shift location is missing"),
     SHIFT_LOCATION_LENGTH_INVALID("Shift Location: %s, size is invalid"),
     SHIFT_INVALID_DATE("Date format for %s is invalid"),

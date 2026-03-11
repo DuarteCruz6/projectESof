@@ -32,6 +32,7 @@ class CreateShiftMethodTest extends SpockTest {
         given:
         activity.getStartingDate() >> IN_ONE_DAY
         activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
         
         when:
         def result = new Shift(activity, shiftDto)
@@ -58,6 +59,7 @@ class CreateShiftMethodTest extends SpockTest {
         and: "a real activity to cover its internal list methods"
         def realActivity = new Activity()
         realActivity.@id = 100
+        realActivity.setState(Activity.State.APPROVED)
         shift.setActivity(realActivity)
 
         when: "adding the shift to the real activity"
@@ -94,6 +96,7 @@ class CreateShiftMethodTest extends SpockTest {
         shiftDto.setEndTime(end instanceof LocalDateTime ? DateHandler.toISOString(end) : end as String)
         shiftDto.setParticipantsLimit(10)
         shiftDto.setLocation(SHIFT_LOCATION_1)
+        activity.getState() >> Activity.State.APPROVED
 
         when:
         new Shift(activity, shiftDto)
@@ -112,6 +115,7 @@ class CreateShiftMethodTest extends SpockTest {
     def "create shift and violate location invariant: location=#location"() {
         given:
         shiftDto.setLocation(location)
+        activity.getState() >> Activity.State.APPROVED
 
         when:
         new Shift(activity, shiftDto)
@@ -140,6 +144,7 @@ class CreateShiftMethodTest extends SpockTest {
     def "create shift and violate start time is required"() {
         given:
         shiftDto.setStartTime(null)
+        activity.getState() >> Activity.State.APPROVED
 
         when:
         new Shift(activity, shiftDto)
@@ -152,6 +157,7 @@ class CreateShiftMethodTest extends SpockTest {
     def "create shift and violate end time is required"() {
         given:
         shiftDto.setEndTime(null)
+        activity.getState() >> Activity.State.APPROVED
 
         when:
         new Shift(activity, shiftDto)
@@ -164,6 +170,7 @@ class CreateShiftMethodTest extends SpockTest {
     def "create shift and violate participants limit is required"() {
         given:
         shiftDto.setParticipantsLimit(null)
+        activity.getState() >> Activity.State.APPROVED
 
         when:
         new Shift(activity, shiftDto)
@@ -174,10 +181,11 @@ class CreateShiftMethodTest extends SpockTest {
     }
     
     @Unroll
-    def "create valid shift: start=#start | end=#end"() {
+    def "create shift with valid dates: start=#start | end=#end"() {
         given:
         activity.getStartingDate() >> IN_ONE_DAY
         activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
         
         and: "a shift dto"
         shiftDto = new ShiftDto()
@@ -200,10 +208,11 @@ class CreateShiftMethodTest extends SpockTest {
     }
     
     @Unroll
-    def "create invalid shift: start=#start | end=#end"() {
+    def "create shift and violate activity dates boundary: start=#start | end=#end"() {
         given:
         activity.getStartingDate() >> IN_ONE_DAY
         activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
         
         and: "a shift dto"
         shiftDto = new ShiftDto()
@@ -229,6 +238,7 @@ class CreateShiftMethodTest extends SpockTest {
     def "create shift and violate participants limit must be positive: limit=#limit"() {
         given:
         shiftDto.setParticipantsLimit(limit)
+        activity.getState() >> Activity.State.APPROVED
 
         when:
         new Shift(activity, shiftDto)
@@ -242,6 +252,31 @@ class CreateShiftMethodTest extends SpockTest {
         0     || _
         -1    || _
         -5    || _
+    }
+    
+    @Unroll
+    def "create shift and violate activity must be approved: status=#status"() {
+        given:
+        activity.getState() >> status
+        
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setStartTime(DateHandler.toISOString(NOW))
+        shiftDto.setEndTime(DateHandler.toISOString(IN_ONE_DAY))
+        shiftDto.setParticipantsLimit(10)
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_ACTIVITY_NOT_APPROVED
+
+        where:
+        status || _
+        Activity.State.REPORTED  || _
+        Activity.State.SUSPENDED || _
     }
 
     @TestConfiguration
