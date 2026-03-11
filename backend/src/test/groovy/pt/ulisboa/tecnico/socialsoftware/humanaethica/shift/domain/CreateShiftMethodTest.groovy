@@ -169,6 +169,25 @@ class CreateShiftMethodTest extends SpockTest {
         error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_LIMIT_INVALID
     }
 
+    @Unroll
+    def "create shift and violate participants limit must be positive: limit=#limit"() {
+        given:
+        shiftDto.setParticipantsLimit(limit)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_LIMIT_MUST_BE_POSITIVE
+
+        where: "invalid participant limits are"
+        limit || _
+        0     || _
+        -1    || _
+        -5    || _
+    }
+
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
 }
