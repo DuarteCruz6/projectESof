@@ -93,14 +93,10 @@ public class Shift {
         participantsLimitIsRequired();
         locationIsRequired();
         locationTextValidSize();
-        startBeforeEnd();
         participantsLimitIsPositive();
-    }
-
-    private void startBeforeEnd() {
-        if (!this.startTime.isBefore(this.endTime)) {
-            throw new HEException(SHIFT_START_AFTER_END);
-        }
+        startBeforeEnd();
+        startAfterActivityStart();
+        endBeforeActivityEnd();
     }
 
     private void activityIsRequired() {
@@ -139,10 +135,28 @@ public class Shift {
             throw new HEException(SHIFT_LOCATION_LENGTH_INVALID, this.location); 
         }
     }
-
+    
     private void participantsLimitIsPositive() {
         if (this.participantsLimit <= 0) {
             throw new HEException(SHIFT_PARTICIPANTS_LIMIT_MUST_BE_POSITIVE);
+        }
+    }
+    
+    private void startBeforeEnd() {
+        if (!this.startTime.isBefore(this.endTime)) {
+            throw new HEException(SHIFT_START_AFTER_END);
+        }
+    }
+    
+    private void startAfterActivityStart() {
+        if (this.startTime.isBefore(this.activity.getStartingDate())) {
+            throw new HEException(SHIFT_START_BEFORE_ACTIVITY_START);
+        }
+    }
+
+    private void endBeforeActivityEnd() {
+        if (this.endTime.isAfter(this.activity.getEndingDate())) {
+            throw new HEException(SHIFT_END_AFTER_ACTIVITY_END);
         }
     }
 }
