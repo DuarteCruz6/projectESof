@@ -7,6 +7,11 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
+import spock.lang.Unroll
+
+import java.time.LocalDateTime
 
 @DataJpaTest
 class CreateShiftMethodTest extends SpockTest {
@@ -76,6 +81,28 @@ class CreateShiftMethodTest extends SpockTest {
         result.getId() == 99
         result.getActivityId() == 101
     }
+
+    @Unroll
+    def "create shift violate date precedence invariants: start=#start | end=#end"() {
+        given: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setStartTime(start instanceof LocalDateTime ? DateHandler.toISOString(start) : start as String)
+        shiftDto.setEndTime(end instanceof LocalDateTime ? DateHandler.toISOString(end) : end as String)
+        shiftDto.setParticipantsLimit(10)
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == errorMessage
+
+        where:
+        start       | end           || errorMessage
+        IN_TWO_DAYS | NOW           || ErrorMessage.SHIFT_START_AFTER_END
+        IN_TWO_DAYS | IN_TWO_DAYS   || ErrorMessage.SHIFT_START_AFTER_END
+     }
 
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
