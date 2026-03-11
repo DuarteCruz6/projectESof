@@ -29,6 +29,10 @@ class CreateShiftMethodTest extends SpockTest {
     }
 
     def "create shift"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        
         when:
         def result = new Shift(activity, shiftDto)
 
@@ -83,7 +87,7 @@ class CreateShiftMethodTest extends SpockTest {
     }
 
     @Unroll
-    def "create shift violate date precedence invariants: start=#start | end=#end"() {
+    def "create shift and violate date precedence invariants: start=#start | end=#end"() {
         given: "a shift dto"
         shiftDto = new ShiftDto()
         shiftDto.setStartTime(start instanceof LocalDateTime ? DateHandler.toISOString(start) : start as String)
@@ -167,6 +171,58 @@ class CreateShiftMethodTest extends SpockTest {
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_LIMIT_INVALID
+    }
+    
+    @Unroll
+    def "create valid shift: start=#start | end=#end"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setStartTime(start instanceof LocalDateTime ? DateHandler.toISOString(start) : start as String)
+        shiftDto.setEndTime(end instanceof LocalDateTime ? DateHandler.toISOString(end) : end as String)
+        shiftDto.setParticipantsLimit(10)
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+    
+        when:
+        new Shift(activity, shiftDto)
+    
+        then:
+        notThrown(HEException)
+    
+        where:
+        start       | end
+        IN_ONE_DAY  | IN_THREE_DAYS
+        IN_TWO_DAYS | IN_THREE_DAYS
+        IN_ONE_DAY  | IN_TWO_DAYS
+    }
+    
+    @Unroll
+    def "create invalid shift: start=#start | end=#end"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setStartTime(start instanceof LocalDateTime ? DateHandler.toISOString(start) : start as String)
+        shiftDto.setEndTime(end instanceof LocalDateTime ? DateHandler.toISOString(end) : end as String)
+        shiftDto.setParticipantsLimit(10)
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+    
+        when:
+        new Shift(activity, shiftDto)
+    
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == errorMessage
+    
+        where:
+        start         | end          || errorMessage
+        NOW           | IN_TWO_DAYS  || ErrorMessage.SHIFT_START_BEFORE_ACTIVITY_START
+        IN_THREE_DAYS | IN_FOUR_DAYS || ErrorMessage.SHIFT_END_AFTER_ACTIVITY_END
     }
 
     @Unroll
