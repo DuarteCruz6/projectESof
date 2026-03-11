@@ -3,6 +3,7 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain;
 import jakarta.persistence.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 
@@ -34,8 +35,10 @@ public class Shift {
         setParticipantsLimit(shiftDto.getParticipantsLimit());
         setLocation(shiftDto.getLocation());
         setActivity(activity);
-        this.activity.addShift(this);
-        
+        if (this.activity != null) {
+            this.activity.addShift(this);
+        }
+
         verifyInvariants();
     }
 
@@ -84,12 +87,55 @@ public class Shift {
     }
 
     private void verifyInvariants() {
+        activityIsRequired();
+        startTimeIsRequired();
+        endTimeIsRequired();
+        participantsLimitIsRequired();
+        locationIsRequired();
+        locationTextValidSize();
         startBeforeEnd();
     }
 
     private void startBeforeEnd() {
         if (!this.startTime.isBefore(this.endTime)) {
             throw new HEException(SHIFT_START_AFTER_END);
+        }
+    }
+
+    private void activityIsRequired() {
+        if (this.activity == null) {
+            throw new HEException(SHIFT_ACTIVITY_INVALID);
+        }
+    }
+
+    private void startTimeIsRequired() {
+        if (this.startTime == null) {
+            throw new HEException(SHIFT_INVALID_DATE, "start time");
+        }
+    }
+
+    private void endTimeIsRequired() {
+        if (this.endTime == null) {
+            throw new HEException(SHIFT_INVALID_DATE, "end time");
+        }
+    }
+
+    private void participantsLimitIsRequired() {
+        if (this.participantsLimit == null) {
+            throw new HEException(SHIFT_PARTICIPANTS_LIMIT_INVALID);
+        }
+    }
+
+    private void locationIsRequired() {
+        if (this.location == null || this.location.trim().isEmpty()) {
+            throw new HEException(SHIFT_LOCATION_INVALID);
+        }
+    }
+
+    private void locationTextValidSize() {
+        String trimmedLocation = this.location.trim();
+        if (trimmedLocation.length() < 20 || trimmedLocation.length() > 200) {
+            throw new HEException(SHIFT_LOCATION_LENGTH_INVALID, this.location); 
         }
     }
 }

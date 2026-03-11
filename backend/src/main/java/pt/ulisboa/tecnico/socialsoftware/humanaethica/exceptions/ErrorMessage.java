@@ -67,8 +67,14 @@ public enum ErrorMessage {
     REPORT_AFTER_ACTIVTY_CLOSED("The activity period is already closed"),
     REPORT_NOT_FOUND("Report not found with id %d"),
 
-    //shift
-    SHIFT_START_AFTER_END("Activity start is after end");
+    // Shift
+    SHIFT_ACTIVITY_INVALID("Shift activity is missing"),
+    SHIFT_LOCATION_INVALID("Shift location is missing"),
+    SHIFT_LOCATION_LENGTH_INVALID("Shift Location: %s, size is invalid"),
+    SHIFT_INVALID_DATE("Date format for %s is invalid"),
+    SHIFT_PARTICIPANTS_LIMIT_INVALID("Shift participants limit is missing"),
+    SHIFT_START_AFTER_END("Activity start is after end"),
+    ;
 
     public final String label;
 
