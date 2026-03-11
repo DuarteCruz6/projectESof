@@ -4,8 +4,11 @@ import jakarta.persistence.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 
 import java.time.LocalDateTime;
+
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
 
 @Entity
 @Table(name = "shift")
@@ -32,6 +35,8 @@ public class Shift {
         setLocation(shiftDto.getLocation());
         setActivity(activity);
         this.activity.addShift(this);
+        
+        verifyInvariants();
     }
 
     public Integer getId() {
@@ -76,5 +81,15 @@ public class Shift {
 
     public void setActivity(Activity activity) {
         this.activity = activity;
+    }
+
+    private void verifyInvariants() {
+        startBeforeEnd();
+    }
+
+    private void startBeforeEnd() {
+        if (!this.startTime.isBefore(this.endTime)) {
+            throw new HEException(SHIFT_START_AFTER_END);
+        }
     }
 }
