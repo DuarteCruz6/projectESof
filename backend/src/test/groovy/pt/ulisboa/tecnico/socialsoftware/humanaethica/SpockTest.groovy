@@ -320,6 +320,11 @@ class SpockTest extends Specification {
         return report
     }
 
+    // shift
+
+    public static final String SHIFT_LOCATION_1 = "shift location 1"
+    public static final String SHIFT_LOCATION_2 = "shift location 2"
+
     // clean database
 
     def deleteAll() {
