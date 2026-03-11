@@ -104,6 +104,71 @@ class CreateShiftMethodTest extends SpockTest {
         IN_TWO_DAYS | IN_TWO_DAYS   || ErrorMessage.SHIFT_START_AFTER_END
      }
 
+    @Unroll
+    def "create shift and violate location invariant: location=#location"() {
+        given:
+        shiftDto.setLocation(location)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == errorMessage
+
+        where: "invalid data variations are"
+        location               || errorMessage
+        null                   || ErrorMessage.SHIFT_LOCATION_INVALID
+        "   "                  || ErrorMessage.SHIFT_LOCATION_INVALID
+        "Too short"            || ErrorMessage.SHIFT_LOCATION_LENGTH_INVALID
+        "A" * 201              || ErrorMessage.SHIFT_LOCATION_LENGTH_INVALID
+    }
+
+    def "create shift and violate activity is required"() {
+        when:
+        new Shift(null, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_ACTIVITY_INVALID
+    }
+
+    def "create shift and violate start time is required"() {
+        given:
+        shiftDto.setStartTime(null)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_INVALID_DATE
+    }
+
+    def "create shift and violate end time is required"() {
+        given:
+        shiftDto.setEndTime(null)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_INVALID_DATE
+    }
+
+    def "create shift and violate participants limit is required"() {
+        given:
+        shiftDto.setParticipantsLimit(null)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_LIMIT_INVALID
+    }
+
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
 }

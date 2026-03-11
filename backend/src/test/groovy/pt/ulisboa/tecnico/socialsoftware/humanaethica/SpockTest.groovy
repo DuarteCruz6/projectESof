@@ -322,8 +322,8 @@ class SpockTest extends Specification {
 
     // shift
 
-    public static final String SHIFT_LOCATION_1 = "shift location 1"
-    public static final String SHIFT_LOCATION_2 = "shift location 2"
+    public static final String SHIFT_LOCATION_1 = "shift location 1 with more than 20 characters"
+    public static final String SHIFT_LOCATION_2 = "shift location 2 with more than 20 characters"
 
     // clean database
 
