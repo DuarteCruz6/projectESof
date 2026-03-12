@@ -41,6 +41,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.repository.Activi
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.ActivityService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.repository.ThemeRepository
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.ThemeService
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.Mailer
 import spock.lang.Specification
@@ -325,6 +327,11 @@ class SpockTest extends Specification {
 
     public static final String SHIFT_LOCATION_1 = "shift location 1 with more than 20 characters"
     public static final String SHIFT_LOCATION_2 = "shift location 2 with more than 20 characters"
+
+    @Autowired
+    ShiftService shiftService
+    @Autowired
+    ShiftRepository shiftRepository
 
     // clean database
 

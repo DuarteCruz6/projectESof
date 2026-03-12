@@ -22,6 +22,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.ActivityService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.ThemeService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.UserService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.ThemeService
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.Mailer
 
 @TestConfiguration
@@ -96,6 +97,11 @@ class BeanConfiguration {
     @Bean
     ReportService reportService() {
         return new ReportService()
+    }
+
+    @Bean
+    ShiftService shiftService() {
+        return new ShiftService()
     }
 
     @Bean
