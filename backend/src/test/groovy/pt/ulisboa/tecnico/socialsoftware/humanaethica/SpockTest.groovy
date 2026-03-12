@@ -43,6 +43,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.repository.ThemeRepo
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.ThemeService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.Mailer
 import spock.lang.Specification
@@ -332,6 +334,18 @@ class SpockTest extends Specification {
     ShiftService shiftService
     @Autowired
     ShiftRepository shiftRepository
+
+    def createShift(activity, start, end, limit, location) {
+        def shiftDto = new ShiftDto()
+        shiftDto.setStartTime(DateHandler.toISOString(start))
+        shiftDto.setEndTime(DateHandler.toISOString(end))
+        shiftDto.setParticipantsLimit(limit)
+        shiftDto.setLocation(location)
+
+        def shift = new Shift(activity, shiftDto)
+        shiftRepository.save(shift)
+        return shift
+    }
 
     // clean database
 
