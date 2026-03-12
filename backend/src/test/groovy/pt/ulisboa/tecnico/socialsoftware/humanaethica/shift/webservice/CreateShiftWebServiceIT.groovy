@@ -45,7 +45,7 @@ class CreateShiftWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/shifts')
+                .uri('/activities/{activityId}/shifts', activity.id)
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(shiftDto)
                 .retrieve()
@@ -80,7 +80,7 @@ class CreateShiftWebServiceIT extends SpockTest {
 
         when: 'the member registers the shift'
         webClient.post()
-                .uri('/shifts')
+                .uri('/activities/{activityId}/shifts', activity.id)
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(shiftDto)
                 .retrieve()
@@ -102,7 +102,7 @@ class CreateShiftWebServiceIT extends SpockTest {
 
         when: 'the volunteer registers the shift'
         webClient.post()
-                .uri('/shifts')
+                .uri('/activities/{activityId}/shifts', activity.id)
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(shiftDto)
                 .retrieve()
@@ -124,7 +124,7 @@ class CreateShiftWebServiceIT extends SpockTest {
 
         when: 'the admin registers the shift'
         webClient.post()
-                .uri('/shifts')
+                .uri('/activities/{activityId}/shifts', activity.id)
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(shiftDto)
                 .retrieve()

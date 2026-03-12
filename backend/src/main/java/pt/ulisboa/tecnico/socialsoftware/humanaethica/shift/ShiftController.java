@@ -14,16 +14,20 @@ import java.security.Principal;
 import java.util.List;
 
 @RestController
-@RequestMapping("/shifts")
 public class ShiftController {
     @Autowired
     private ShiftService shiftService;
 
     private static final Logger logger = LoggerFactory.getLogger(ShiftController.class);
 
-    @PostMapping()
+    @PostMapping("/activities/{activityId}/shifts")
     @PreAuthorize("(hasRole('ROLE_MEMBER'))")
-    public ShiftDto createShift(@Valid @RequestBody ShiftDto shiftDto){
-        return shiftService.createShift(shiftDto.getActivityId(), shiftDto);
+    public ShiftDto createShift(Principal principal, @PathVariable Integer activityId, @Valid @RequestBody ShiftDto shiftDto) {
+        return shiftService.createShift(activityId, shiftDto);
+    }
+    
+    @GetMapping("/activities/{activityId}/shifts")
+    public List<ShiftDto> getShiftsByActivity(@PathVariable Integer activityId) {
+        return shiftService.getShiftsByActivity(activityId);
     }
 }
