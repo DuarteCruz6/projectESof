@@ -98,6 +98,7 @@ public class Shift {
         startBeforeEnd();
         startAfterActivityStart();
         endBeforeActivityEnd();
+        totalParticipantsLimitDoesNotExceedActivityLimit();
     }
 
     private void activityIsRequired() {
@@ -164,6 +165,17 @@ public class Shift {
     private void endBeforeActivityEnd() {
         if (this.endTime.isAfter(this.activity.getEndingDate())) {
             throw new HEException(SHIFT_END_AFTER_ACTIVITY_END);
+        }
+    }
+
+    private void totalParticipantsLimitDoesNotExceedActivityLimit() {
+        
+        int totalShiftsLimit = this.activity.getShifts().stream()
+                .mapToInt(Shift::getParticipantsLimit)
+                .sum();
+
+        if (totalShiftsLimit > this.activity.getParticipantsNumberLimit()) {
+            throw new HEException(SHIFTS_PARTICIPANTS_LIMIT_EXCEEDS_ACTIVITY_LIMIT);
         }
     }
 }
