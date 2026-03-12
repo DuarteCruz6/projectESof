@@ -311,7 +311,7 @@ class SpockTest extends Specification {
 
     public static final String REPORT_JUSTIFICATION_1 = "report justification 1"
     public static final String REPORT_JUSTIFICATION_2 = "report justification 2"
-
+    
     @Autowired
     ReportService reportService
     @Autowired
@@ -329,6 +329,7 @@ class SpockTest extends Specification {
 
     public static final String SHIFT_LOCATION_1 = "shift location 1 with more than 20 characters"
     public static final String SHIFT_LOCATION_2 = "shift location 2 with more than 20 characters"
+    public static final int NUM_PARTICIPANTS_LIMIT = 3
 
     @Autowired
     ShiftService shiftService
@@ -346,6 +347,16 @@ class SpockTest extends Specification {
         shiftRepository.save(shift)
         return shift
     }
+    
+    def createShiftDto(start, end, participantsLimit, location, activity) {
+        def shiftDto = new ShiftDto()
+        shiftDto.setStartTime(DateHandler.toISOString(start))
+        shiftDto.setEndTime(DateHandler.toISOString(end))
+        shiftDto.setParticipantsLimit(participantsLimit)
+        shiftDto.setLocation(location)
+        shiftDto.setActivityId(activity.getId())
+        return shiftDto
+    }
 
     // clean database
 
@@ -354,13 +365,13 @@ class SpockTest extends Specification {
         participationRepository.deleteAll()
         enrollmentRepository.deleteAll()
         reportRepository.deleteAll()
+        shiftRepository.deleteAll()
         activityRepository.deleteAllActivityTheme()
         activityRepository.deleteAll()
         authUserRepository.deleteAll()
         userRepository.deleteAll()
         institutionRepository.deleteAll()
         themeRepository.deleteAll()
-
     }
 
 
