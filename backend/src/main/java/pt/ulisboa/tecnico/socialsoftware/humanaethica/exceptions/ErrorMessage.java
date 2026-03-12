@@ -79,6 +79,7 @@ public enum ErrorMessage {
     SHIFT_START_AFTER_END("Shift start is after end"),
     SHIFT_START_BEFORE_ACTIVITY_START("Shift start is before activity start"),
     SHIFT_END_AFTER_ACTIVITY_END("Shift end is after activity end"),
+    SHIFT_REQUIRES_INFORMATION("Information about shift is required"),
     ;
 
     public final String label;
