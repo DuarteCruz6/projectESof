@@ -24,8 +24,11 @@ class CreateShiftMethodTest extends SpockTest {
         shiftDto = new ShiftDto()
         shiftDto.setStartTime(DateHandler.toISOString(IN_TWO_DAYS))
         shiftDto.setEndTime(DateHandler.toISOString(IN_THREE_DAYS))
-        shiftDto.setParticipantsLimit(15)
+        shiftDto.setParticipantsLimit(3)
         shiftDto.setLocation(SHIFT_LOCATION_1)
+
+        _ * activity.getParticipantsNumberLimit() >> 5
+        _ * activity.getShifts() >> []
     }
 
     def "create shift"() {
@@ -40,7 +43,7 @@ class CreateShiftMethodTest extends SpockTest {
         then: "checks result"
         result.startTime == IN_TWO_DAYS
         result.endTime == IN_THREE_DAYS
-        result.participantsLimit == 15
+        result.participantsLimit == 3
         result.location == SHIFT_LOCATION_1
         result.activity == activity
         
@@ -53,7 +56,7 @@ class CreateShiftMethodTest extends SpockTest {
         def shift = new Shift()
         shift.setStartTime(IN_ONE_DAY)
         shift.setEndTime(IN_TWO_DAYS)
-        shift.setParticipantsLimit(10)
+        shift.setParticipantsLimit(2)
         shift.setLocation(SHIFT_LOCATION_2)
         
         and: "a real activity to cover its internal list methods"
@@ -75,7 +78,7 @@ class CreateShiftMethodTest extends SpockTest {
         then: "checks DTO constructor mappings"
         result.startTime == DateHandler.toISOString(IN_ONE_DAY)
         result.endTime == DateHandler.toISOString(IN_TWO_DAYS)
-        result.participantsLimit == 10
+        result.participantsLimit == 2
         result.location == SHIFT_LOCATION_2
         result.activityId == 100
         
@@ -94,7 +97,7 @@ class CreateShiftMethodTest extends SpockTest {
         shiftDto = new ShiftDto()
         shiftDto.setStartTime(start instanceof LocalDateTime ? DateHandler.toISOString(start) : start as String)
         shiftDto.setEndTime(end instanceof LocalDateTime ? DateHandler.toISOString(end) : end as String)
-        shiftDto.setParticipantsLimit(10)
+        shiftDto.setParticipantsLimit(2)
         shiftDto.setLocation(SHIFT_LOCATION_1)
         activity.getState() >> Activity.State.APPROVED
 
@@ -277,6 +280,51 @@ class CreateShiftMethodTest extends SpockTest {
         status || _
         Activity.State.REPORTED  || _
         Activity.State.SUSPENDED || _
+    }
+
+    def "create shift and violate activity total participants limit"() {
+        given:
+        def realActivity = new Activity()
+        realActivity.setParticipantsNumberLimit(5)
+        realActivity.setState(Activity.State.APPROVED)
+        realActivity.setStartingDate(IN_ONE_DAY)
+        realActivity.setEndingDate(IN_FOUR_DAYS)
+        
+        def existingShift = new Shift()
+        existingShift.setParticipantsLimit(3)
+        realActivity.addShift(existingShift)
+
+        shiftDto.setParticipantsLimit(3)
+
+        when:
+        new Shift(realActivity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFTS_PARTICIPANTS_LIMIT_EXCEEDS_ACTIVITY_LIMIT 
+    }
+
+    def "create shift successfully when total limits exactly match activity limit"() {
+        given:
+        def realActivity = new Activity()
+        realActivity.setParticipantsNumberLimit(2)
+        realActivity.setState(Activity.State.APPROVED)
+        realActivity.setStartingDate(IN_ONE_DAY)
+        realActivity.setEndingDate(IN_FOUR_DAYS)
+        
+        def existingShift = new Shift()
+        existingShift.setParticipantsLimit(1)
+        realActivity.addShift(existingShift)
+
+        shiftDto.setParticipantsLimit(1)
+
+        when:
+        def newShift = new Shift(realActivity, shiftDto)
+
+        then:
+        noExceptionThrown() 
+        newShift.getParticipantsLimit() == 1
+        realActivity.getShifts().size() == 2
     }
 
     @TestConfiguration
