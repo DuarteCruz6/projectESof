@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.repository.ActivityRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto;
@@ -53,14 +52,11 @@ public class EnrollmentService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public EnrollmentDto createEnrollment(Integer userId, Integer activityId, EnrollmentDto enrollmentDto) {
+    public EnrollmentDto createEnrollment(Integer userId, EnrollmentDto enrollmentDto) {
         if (enrollmentDto == null) throw  new HEException(ENROLLMENT_REQUIRES_MOTIVATION);
 
         if (userId == null) throw new HEException(USER_NOT_FOUND);
         Volunteer volunteer = (Volunteer) userRepository.findById(userId).orElseThrow(() -> new HEException(USER_NOT_FOUND, userId));
-
-        if (activityId == null) throw  new HEException(ACTIVITY_NOT_FOUND);
-        Activity activity = activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
 
         if (enrollmentDto.getShifts() == null || enrollmentDto.getShifts().isEmpty()) {
             throw new HEException(ENROLLMENT_REQUIRES_SHIFTS);
@@ -76,7 +72,7 @@ public class EnrollmentService {
             throw new HEException(SHIFT_NOT_FOUND); 
         }
 
-        Enrollment enrollment = new Enrollment(activity, volunteer, shifts, enrollmentDto);
+        Enrollment enrollment = new Enrollment(volunteer, shifts, enrollmentDto);
         enrollmentRepository.save(enrollment);
 
         return new EnrollmentDto(enrollment);
@@ -115,11 +111,12 @@ public class EnrollmentService {
         if (enrollmentId == null) throw new HEException(ENROLLMENT_NOT_FOUND);
 
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId).orElseThrow(() -> new HEException(ENROLLMENT_NOT_FOUND, enrollmentId));
+        EnrollmentDto result = new EnrollmentDto(enrollment);
         
         enrollment.delete();
 
         enrollmentRepository.delete(enrollment);
 
-        return new EnrollmentDto(enrollment);
+        return result;
     }
 }

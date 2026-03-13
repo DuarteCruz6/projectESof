@@ -37,7 +37,7 @@ class CreateEnrollmentServiceTest extends SpockTest {
         when:
         def shift = createShift(activity, IN_TWO_DAYS, IN_THREE_DAYS, 1, SHIFT_LOCATION_1)
         enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
-        def result = enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        def result = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
 
         then:
         result.motivation == ENROLLMENT_MOTIVATION_1
@@ -45,18 +45,18 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentRepository.findAll().size() == 1
         def storedEnrollment = enrollmentRepository.findAll().get(0)
         storedEnrollment.motivation == ENROLLMENT_MOTIVATION_1
-        storedEnrollment.activity.id == activity.id
+        storedEnrollment.getActivity().id == activity.id
         storedEnrollment.volunteer.id == volunteer.id
     }
 
     @Unroll
-    def 'invalid arguments: volunteerId=#volunteerId | activityId=#activityId'() {
+    def 'invalid arguments: volunteerId=#volunteerId'() {
         given:
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
         when:
-        enrollmentService.createEnrollment(getVolunteerId(volunteerId), getActivityId(activityId), getEnrollmentDto(enrollmentValue,enrollmentDto))
+        enrollmentService.createEnrollment(getVolunteerId(volunteerId), getEnrollmentDto(enrollmentValue,enrollmentDto))
 
         then:
         def error = thrown(HEException)
@@ -65,12 +65,10 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentRepository.findAll().size() == 0
 
         where:
-        volunteerId | activityId | enrollmentValue || errorMessage
-        null        | EXIST      | EXIST           || ErrorMessage.USER_NOT_FOUND
-        NO_EXIST    | EXIST      | EXIST           || ErrorMessage.USER_NOT_FOUND
-        EXIST       | null       | EXIST           || ErrorMessage.ACTIVITY_NOT_FOUND
-        EXIST       | NO_EXIST   | EXIST           || ErrorMessage.ACTIVITY_NOT_FOUND
-        EXIST       | EXIST      | null            || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
+        volunteerId | enrollmentValue || errorMessage
+        null        | EXIST           || ErrorMessage.USER_NOT_FOUND
+        NO_EXIST    | EXIST           || ErrorMessage.USER_NOT_FOUND
+        EXIST       | null            || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
     }
 
     @Unroll
@@ -82,7 +80,7 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentDto.setShifts(shiftsValue) 
 
         when:
-        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
 
         then:
         def error = thrown(HEException)
@@ -106,7 +104,7 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentDto.setShifts(List.of(fake))
 
         when:
-        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
 
         then:
         def error = thrown(HEException)

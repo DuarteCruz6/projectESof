@@ -1,5 +1,6 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto;
 
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
@@ -22,13 +23,16 @@ public class EnrollmentDto {
 
     public EnrollmentDto(Enrollment enrollment) {
         this.id = enrollment.getId();
-        this.activityId = enrollment.getActivity().getId();
+
+        Activity activity = enrollment.getShifts().get(0).getActivity();
+        this.activityId = activity.getId();
+        this.isParticipating = activity.getParticipations().stream()
+            .anyMatch(participation -> participation.getVolunteer().getId().equals(enrollment.getVolunteer().getId()));
+
         this.volunteerId = enrollment.getVolunteer().getId();
         this.volunteerName = enrollment.getVolunteer().getName();
         this.motivation = enrollment.getMotivation();
         this.enrollmentDateTime = DateHandler.toISOString(enrollment.getEnrollmentDateTime());
-        this.isParticipating = enrollment.getActivity().getParticipations().stream()
-                .anyMatch(participation -> participation.getVolunteer().getId().equals(enrollment.getVolunteer().getId()));
         this.shifts = enrollment.getShifts().stream()
                 .map(shift->new ShiftDto(shift))
                 .toList();

@@ -58,7 +58,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
         def shift = createShift(activity, NOW.plusDays(2), NOW.plusDays(3), 1, SHIFT_LOCATION_1)
         enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
 
-        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
 
         activity.setApplicationDeadline(NOW.minusDays(5))
         activity.setStartingDate(NOW.minusDays(4))
