@@ -263,10 +263,10 @@ class SpockTest extends Specification {
     @Autowired
     EnrollmentRepository enrollmentRepository
 
-    def createEnrollment(activity, volunteer, motivation) {
+    def createEnrollment(activity, volunteer, motivation, shifts) {
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.setMotivation(motivation)
-        def enrollment = new Enrollment(activity, volunteer, enrollmentDto)
+        def enrollment = new Enrollment(activity, volunteer, shifts, enrollmentDto)
         enrollmentRepository.save(enrollment)
         return enrollment
     }
@@ -358,12 +358,29 @@ class SpockTest extends Specification {
         return shiftDto
     }
 
+    // helper that returns a plain mock; useful in pure domain tests where we don't
+    // want to satisfy all of the Shift invariants. the returned shift is never
+    // persisted and its methods are no‑ops.
+    def mockShift(activity) {
+        def shift = Mock(Shift)
+        shift.getActivity() >> activity
+        shift.addEnrollment(_ as Enrollment) >> { /* no-op */ }
+        shift.removeEnrollment(_ as Enrollment) >> { /* no-op */ }
+        return shift
+    }
+
+    def createEnrollment(activity, volunteer, motivation) {
+        def shift = createShift(activity, IN_TWO_DAYS, IN_THREE_DAYS, 1, SHIFT_LOCATION_1)
+        return createEnrollment(activity, volunteer, motivation, List.of(shift))
+    }
+
     // clean database
 
     def deleteAll() {
         assessmentRepository.deleteAll()
         participationRepository.deleteAll()
         enrollmentRepository.deleteAll()
+        shiftRepository.deleteAll()
         reportRepository.deleteAll()
         shiftRepository.deleteAll()
         activityRepository.deleteAllActivityTheme()

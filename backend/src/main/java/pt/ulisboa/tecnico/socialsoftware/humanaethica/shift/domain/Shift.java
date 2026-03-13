@@ -3,11 +3,13 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain;
 import jakarta.persistence.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
 
@@ -26,6 +28,9 @@ public class Shift {
 
     @ManyToOne
     private Activity activity;
+
+    @ManyToMany(mappedBy = "shifts")
+    private List<Enrollment> enrollments = new ArrayList<>();
 
     public Shift() {}
 
@@ -84,6 +89,18 @@ public class Shift {
 
     public void setActivity(Activity activity) {
         this.activity = activity;
+    }
+
+    public List<Enrollment> getEnrollments() {
+        return enrollments;
+    }
+
+    public void addEnrollment(Enrollment enrollment) {
+        this.enrollments.add(enrollment);
+    }
+
+    public void removeEnrollment(Enrollment enrollment) {
+        this.enrollments.remove(enrollment);
     }
 
     private void verifyInvariants() {

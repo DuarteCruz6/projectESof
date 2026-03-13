@@ -9,6 +9,9 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.repository.Activi
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.repository.UserRepository;
 
@@ -25,6 +28,8 @@ public class EnrollmentService {
     private ActivityRepository activityRepository;
     @Autowired
     private EnrollmentRepository enrollmentRepository;
+    @Autowired
+    private ShiftRepository shiftRepository;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<EnrollmentDto> getEnrollmentsByActivity(Integer activityId) {
@@ -57,7 +62,21 @@ public class EnrollmentService {
         if (activityId == null) throw  new HEException(ACTIVITY_NOT_FOUND);
         Activity activity = activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
 
-        Enrollment enrollment = new Enrollment(activity, volunteer, enrollmentDto);
+        if (enrollmentDto.getShifts() == null || enrollmentDto.getShifts().isEmpty()) {
+            throw new HEException(ENROLLMENT_REQUIRES_SHIFTS);
+        }
+
+        List<Integer> shiftIds = enrollmentDto.getShifts().stream()
+                .map(ShiftDto::getId)
+                .toList();
+
+        List<Shift> shifts = shiftRepository.findAllById(shiftIds);
+
+        if (shifts.size() != shiftIds.size()) {
+            throw new HEException(SHIFT_NOT_FOUND); 
+        }
+
+        Enrollment enrollment = new Enrollment(activity, volunteer, shifts, enrollmentDto);
         enrollmentRepository.save(enrollment);
 
         return new EnrollmentDto(enrollment);
@@ -69,10 +88,23 @@ public class EnrollmentService {
 
         if (enrollmentId == null) throw new HEException(ENROLLMENT_NOT_FOUND);
 
+        if (enrollmentDto.getShifts() == null || enrollmentDto.getShifts().isEmpty()) {
+            throw new HEException(ENROLLMENT_REQUIRES_SHIFTS);
+        }
+
+        List<Integer> shiftIds = enrollmentDto.getShifts().stream()
+                .map(ShiftDto::getId)
+                .toList();
+
+        List<Shift> newShifts = shiftRepository.findAllById(shiftIds);
+
+        if (newShifts.size() != shiftIds.size()) {
+            throw new HEException(SHIFT_NOT_FOUND);
+        }
 
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId).orElseThrow(() -> new HEException(ENROLLMENT_NOT_FOUND, enrollmentId));
-
-        enrollment.update(enrollmentDto);
+        
+        enrollment.update(newShifts, enrollmentDto);
 
         return new EnrollmentDto(enrollment);
 

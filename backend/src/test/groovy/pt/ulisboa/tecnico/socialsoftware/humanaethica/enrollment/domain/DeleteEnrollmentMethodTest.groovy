@@ -14,6 +14,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentD
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import spock.lang.Unroll
 
@@ -52,7 +53,8 @@ class DeleteEnrollmentMethodTest extends SpockTest {
         and: "enrollment"
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentOne = new Enrollment(activity, volunteer, enrollmentDto)
+        def shift = mockShift(activity)
+        enrollmentOne = new Enrollment(activity, volunteer, [shift], enrollmentDto)
     }
 
 
@@ -84,7 +86,8 @@ class DeleteEnrollmentMethodTest extends SpockTest {
         and: "enrollment"
         def enrollmentDtoTwo = new EnrollmentDto()
         enrollmentDtoTwo.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentTwo = new Enrollment(activity2, volunteer, enrollmentDtoTwo)
+        def shift2 = mockShift(activity2)
+        enrollmentTwo = new Enrollment(activity2, volunteer, [shift2], enrollmentDtoTwo)
         activity2.setApplicationDeadline(ONE_DAY_AGO)
 
         when:

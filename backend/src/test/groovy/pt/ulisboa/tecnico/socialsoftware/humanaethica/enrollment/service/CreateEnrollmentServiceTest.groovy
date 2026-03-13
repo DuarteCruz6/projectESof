@@ -6,6 +6,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import spock.lang.Unroll
@@ -34,6 +35,8 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
         when:
+        def shift = createShift(activity, IN_TWO_DAYS, IN_THREE_DAYS, 1, SHIFT_LOCATION_1)
+        enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
         def result = enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
 
         then:
@@ -70,6 +73,48 @@ class CreateEnrollmentServiceTest extends SpockTest {
         EXIST       | EXIST      | null            || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
     }
 
+    @Unroll
+    def 'create enrollment with invalid shifts array fails: shifts=#shiftsValue'() {
+        given:
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        
+        enrollmentDto.setShifts(shiftsValue) 
+
+        when:
+        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == errorMessage
+        
+        and:
+        enrollmentRepository.findAll().size() == 0
+
+        where: "the inputs are"
+        shiftsValue || errorMessage
+        null        || ErrorMessage.ENROLLMENT_REQUIRES_SHIFTS
+        []          || ErrorMessage.ENROLLMENT_REQUIRES_SHIFTS
+    }
+
+    def 'create enrollment with non-existent shift id fails'() {
+        given:
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        def fake = new ShiftDto()
+        fake.setId(999999)
+        enrollmentDto.setShifts(List.of(fake))
+
+        when:
+        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_NOT_FOUND
+        and:
+        enrollmentRepository.findAll().size() == 0
+    }
+
     def getVolunteerId(volunteerId) {
         if (volunteerId == EXIST)
             return volunteer.id
@@ -90,6 +135,8 @@ class CreateEnrollmentServiceTest extends SpockTest {
 
     def getEnrollmentDto(value, enrollmentDto) {
         if (value == EXIST) {
+            def shift = createShift(activity, IN_TWO_DAYS, IN_THREE_DAYS, 1, SHIFT_LOCATION_1)
+            enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
             return enrollmentDto
         }
         return null

@@ -14,6 +14,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentD
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class UpdateMemberParticipationWebServiceIT extends SpockTest {
@@ -35,21 +36,24 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         member = authUserService.loginDemoMemberAuth().getUser()
         volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
-
         def institution = institutionService.getDemoInstitution()
 
         def activityDto = createActivityDto(ACTIVITY_NAME_1, ACTIVITY_REGION_1, 3, ACTIVITY_DESCRIPTION_1,
                 NOW.plusDays(1), NOW.plusDays(2), NOW.plusDays(3), null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
+        activity.setState(Activity.State.APPROVED) 
         activityRepository.save(activity)
 
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
+
+        def shift = createShift(activity, NOW.plusDays(2), NOW.plusDays(3), 2, SHIFT_LOCATION_1)
 
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.volunteerId = volunteer.getId()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.activityId = activity.id
+        enrollmentDto.setShifts([new ShiftDto(shift)])
 
         enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
 
@@ -67,7 +71,6 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
 
         participationService.createParticipation(activity.id,participationDto)
         participationId = participationRepository.findAll().get(0).getId()
-
     }
 
     def 'login as a member and update a participation'() {

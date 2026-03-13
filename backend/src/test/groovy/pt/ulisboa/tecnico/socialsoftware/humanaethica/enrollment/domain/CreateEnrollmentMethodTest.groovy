@@ -9,6 +9,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import spock.lang.Unroll
 
 import java.time.LocalDateTime
@@ -34,7 +35,8 @@ class CreateEnrollmentMethodTest extends SpockTest {
         otherEnrollment.getVolunteer() >> otherVolunteer
 
         when:
-        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        def shift = mockShift(activity)
+        def result = new Enrollment(activity, volunteer, [shift], enrolmentDto)
 
         then: "checks results"
         result.motivation == ENROLLMENT_MOTIVATION_1
@@ -56,7 +58,8 @@ class CreateEnrollmentMethodTest extends SpockTest {
         enrolmentDto.motivation = motivation
 
         when:
-        new Enrollment(activity, volunteer, enrolmentDto)
+        def shift = mockShift(activity)
+        new Enrollment(activity, volunteer, [shift], enrolmentDto)
 
         then:
         def error = thrown(HEException)
@@ -78,7 +81,8 @@ class CreateEnrollmentMethodTest extends SpockTest {
         enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
         when:
-        new Enrollment(activity, volunteer, enrolmentDto)
+        def shift = mockShift(activity)
+        new Enrollment(activity, volunteer, [shift], enrolmentDto)
 
         then:
         def error = thrown(HEException)
@@ -94,11 +98,61 @@ class CreateEnrollmentMethodTest extends SpockTest {
         enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
         when:
-        new Enrollment(activity, volunteer, enrolmentDto)
+        def shift = mockShift(activity)
+        new Enrollment(activity, volunteer, [shift], enrolmentDto)
 
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED
+    }
+
+    @Unroll
+    def "create enrollment and violate shifts-required invariant: shifts=#shifts"() {
+        given:
+        activity.getEnrollments() >> []
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+
+        when:
+        new Enrollment(activity, volunteer, shifts, enrolmentDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_REQUIRES_SHIFTS
+
+        where:
+        shifts || _
+        null   || _
+        []     || _
+    }
+
+    def "enrollment dto includes shift data"() {
+        given:
+        activity.getEnrollments() >> []
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        activity.getId() >> 77
+        activity.getParticipations() >> []
+        def shift = mockShift(activity)
+        shift.getId() >> 99
+        shift.getStartTime() >> IN_TWO_DAYS
+        shift.getEndTime() >> IN_THREE_DAYS
+        shift.getParticipantsLimit() >> 5
+        shift.getLocation() >> "location with enough length"
+        shift.getActivity() >> activity
+        shift.getEnrollments() >> []
+        and:
+        enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+
+        when:
+        def enrollment = new Enrollment(activity, volunteer, [shift], enrolmentDto)
+        def dto = new EnrollmentDto(enrollment)
+
+        then:
+        dto.getShifts().size() == 1
+        dto.getShifts().get(0).getId() == 99
+        dto.getShifts().get(0).getParticipantsLimit() == 5
+        dto.getShifts().get(0).getLocation() == "location with enough length"
+        dto.getShifts().get(0).getActivityId() == 77
     }
 
     @TestConfiguration

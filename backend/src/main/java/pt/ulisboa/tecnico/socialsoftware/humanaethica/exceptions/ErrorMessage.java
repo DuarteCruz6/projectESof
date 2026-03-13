@@ -80,6 +80,8 @@ public enum ErrorMessage {
     SHIFT_START_BEFORE_ACTIVITY_START("Shift start is before activity start"),
     SHIFT_END_AFTER_ACTIVITY_END("Shift end is after activity end"),
     SHIFT_REQUIRES_INFORMATION("Information about shift is required"),
+    ENROLLMENT_REQUIRES_SHIFTS("Shifts associated with enrollment are required"),
+    SHIFT_NOT_FOUND("Shift not found with id %d"),
     ;
 
     public final String label;

@@ -13,6 +13,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CreateParticipationWebServiceIT extends SpockTest {
@@ -45,6 +46,9 @@ class CreateParticipationWebServiceIT extends SpockTest {
         enrollmentDto.volunteerId = volunteer.getId()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.activityId = activity.id
+
+        def shift = createShift(activity, NOW.plusDays(2), NOW.plusDays(3), 1, SHIFT_LOCATION_1)
+        enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
 
         enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
 
