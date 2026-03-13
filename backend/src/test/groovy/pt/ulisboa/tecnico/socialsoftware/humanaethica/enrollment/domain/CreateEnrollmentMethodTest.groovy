@@ -164,7 +164,13 @@ class CreateEnrollmentMethodTest extends SpockTest {
 
         when:
         def shift1 = mockShift(activity)
+        shift1.getStartTime() >> LocalDateTime.now().plusDays(1)
+        shift1.getEndTime() >> LocalDateTime.now().plusDays(2)
+
         def shift2 = mockShift(activity)
+        shift2.getStartTime() >> LocalDateTime.now().plusDays(3)
+        shift2.getEndTime() >> LocalDateTime.now().plusDays(4)
+        
         def result = new Enrollment(activity, volunteer, [shift1, shift2], enrolmentDto)
 
         then:
@@ -195,6 +201,67 @@ class CreateEnrollmentMethodTest extends SpockTest {
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.ENROLLMENT_SHIFTS_HAVE_DIFFERENT_ACTIVITIES
+    }
+
+    @Unroll
+    def "create enrollment with multiple non-overlapping shifts: #scenario"() {
+        given:
+        activity.getEnrollments() >> []
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+
+        and:
+        def shift1 = mockShift(activity)
+        shift1.getStartTime() >> s1Start
+        shift1.getEndTime() >> s1End
+
+        def shift2 = mockShift(activity)
+        shift2.getStartTime() >> s2Start
+        shift2.getEndTime() >> s2End
+
+        when:
+        def result = new Enrollment(activity, volunteer, [shift1, shift2], enrolmentDto)
+
+        then:
+        result.shifts.size() == 2
+        result.shifts.contains(shift1)
+        result.shifts.contains(shift2)
+
+        where:
+        scenario         | s1Start                         | s1End                           | s2Start                         | s2End
+        "shift 1 first"  | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(2) | LocalDateTime.now().plusDays(3) | LocalDateTime.now().plusDays(4)
+        "shift 2 first"  | LocalDateTime.now().plusDays(3) | LocalDateTime.now().plusDays(4) | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(2)
+    }
+
+    @Unroll
+    def "create enrollment and violate shifts do not overlap invariant: #scenario"() {
+        given:
+        activity.getEnrollments() >> []
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+
+        and:
+        def shift1 = mockShift(activity)
+        shift1.getStartTime() >> s1Start
+        shift1.getEndTime() >> s1End
+
+        def shift2 = mockShift(activity)
+        shift2.getStartTime() >> s2Start
+        shift2.getEndTime() >> s2End
+
+        when:
+        new Enrollment(activity, volunteer, [shift1, shift2], enrolmentDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_SHIFTS_OVERLAP
+
+        where:
+        scenario                 | s1Start                         | s1End                           | s2Start                         | s2End
+        "partial overlap"        | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(3) | LocalDateTime.now().plusDays(2) | LocalDateTime.now().plusDays(4)
+        "shift 2 inside shift 1" | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(4) | LocalDateTime.now().plusDays(2) | LocalDateTime.now().plusDays(3)
+        "shift 1 inside shift 2" | LocalDateTime.now().plusDays(2) | LocalDateTime.now().plusDays(3) | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(4)
+        "exact same times"       | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(2) | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(2)
     }
 
     @TestConfiguration
