@@ -89,6 +89,7 @@ public enum ErrorMessage {
     ENROLLMENT_REQUIRES_SHIFTS("Shifts associated with enrollment are required"),
     SHIFT_NOT_FOUND("Shift not found with id %d"),
     ENROLLMENT_SHIFTS_HAVE_DIFFERENT_ACTIVITIES("All shifts associated with an enrollment must belong to the same activity"),
+    ENROLLMENT_SHIFTS_OVERLAP("Shifts associated with an enrollment cannot have overlapping execution periods"),
     ;
 
     public final String label;

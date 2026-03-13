@@ -137,6 +137,7 @@ public class Enrollment {
         enrollBeforeDeadline();
         shiftsAreRequired();
         shiftsBelongToSameActivity();
+        shiftsDoNotOverlap();
     }
 
     private void motivationIsRequired() {
@@ -177,6 +178,22 @@ public class Enrollment {
             for (int i = 1; i < this.shifts.size(); i++) {
                 if (!this.shifts.get(i).getActivity().equals(firstShiftActivity)) {
                     throw new HEException(ENROLLMENT_SHIFTS_HAVE_DIFFERENT_ACTIVITIES);
+                }
+            }
+        }
+    }
+
+    private void shiftsDoNotOverlap() {
+        if (this.shifts.size() > 1) {
+            for (int i = 0; i < this.shifts.size(); i++) {
+                Shift shift1 = this.shifts.get(i);
+                for (int j = i + 1; j < this.shifts.size(); j++) {
+                    Shift shift2 = this.shifts.get(j);
+                    
+                    if (shift1.getStartTime().isBefore(shift2.getEndTime()) && 
+                        shift2.getStartTime().isBefore(shift1.getEndTime())) {
+                        throw new HEException(ENROLLMENT_SHIFTS_OVERLAP);
+                    }
                 }
             }
         }
