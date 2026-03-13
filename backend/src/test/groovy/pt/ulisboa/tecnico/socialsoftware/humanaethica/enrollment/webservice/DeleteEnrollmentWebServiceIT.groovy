@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
@@ -44,6 +45,8 @@ class DeleteEnrollmentWebServiceIT extends SpockTest {
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.volunteerId = volunteer.id
+        def shift = createShift(activity, IN_TWO_DAYS, IN_THREE_DAYS, 1, SHIFT_LOCATION_1)
+        enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
 
         enrollmentService.createEnrollment(volunteer.id ,activity.id, enrollmentDto)
 

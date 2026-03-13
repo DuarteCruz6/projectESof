@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.EnrollmentService
@@ -25,6 +26,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
     def activity
     def volunteer
     def enrollmentId
+    def shift
 
     def setup() {
         deleteAll()
@@ -36,7 +38,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         def institution = institutionService.getDemoInstitution()
         volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
-        def activityDto = createActivityDto(ACTIVITY_NAME_1,ACTIVITY_REGION_1,2,ACTIVITY_DESCRIPTION_1,
+        def activityDto = createActivityDto(ACTIVITY_NAME_1,ACTIVITY_REGION_1,5,ACTIVITY_DESCRIPTION_1,
                 IN_ONE_DAY,IN_TWO_DAYS,IN_THREE_DAYS,null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
@@ -45,6 +47,9 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.volunteerId = volunteer.id
+        
+        shift = createShift(activity, IN_TWO_DAYS, IN_THREE_DAYS, 1, SHIFT_LOCATION_1)
+        enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
 
         enrollmentService.createEnrollment(volunteer.id ,activity.id, enrollmentDto)
     
@@ -58,6 +63,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
 
         def enrollmentDtoEdit = new EnrollmentDto()
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        enrollmentDtoEdit.setShifts(List.of(new ShiftDto(shift)))
 
         when: 'then volunteer edits the enrollment'
         def response = webClient.put()
@@ -85,6 +91,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         and:
         def enrollmentDtoEdit = new EnrollmentDto()  
         enrollmentDtoEdit.motivation = ""
+        enrollmentDtoEdit.setShifts(List.of(new ShiftDto(shift)))
 
         when: 'the volunteer edits the enrollment'
         webClient.put()
@@ -107,13 +114,13 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         deleteAll()
     }
 
-
     def 'login as a member and edit an enrollment'() {
         given: 'a member'
         demoMemberLogin()
         and:
         def enrollmentDtoEdit = new EnrollmentDto()
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        enrollmentDtoEdit.setShifts(List.of(new ShiftDto(shift)))
 
         when: 'the member edits the enrollment'
         webClient.put()
@@ -140,6 +147,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         and:
         def enrollmentDtoEdit = new EnrollmentDto()
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        enrollmentDtoEdit.setShifts(List.of(new ShiftDto(shift)))
 
         when: 'the admin edits the enrollment'
         webClient.put()

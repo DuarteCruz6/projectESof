@@ -81,14 +81,17 @@ class CreateShiftMethodTest extends SpockTest {
         result.participantsLimit == 2
         result.location == SHIFT_LOCATION_2
         result.activityId == 100
+        result.getEnrollmentIds().isEmpty()
         
         when: "explicit DTO setters are used"
         result.setId(99)
         result.setActivityId(101)
+        result.setEnrollmentIds(List.of(5,6,7))
         
         then: "explicit getters return the updated values"
         result.getId() == 99
         result.getActivityId() == 101
+        result.getEnrollmentIds() == [5,6,7]
     }
 
     @Unroll

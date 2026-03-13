@@ -3,6 +3,8 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 
+import java.util.List;
+
 public class ShiftDto {
 
     private Integer id;
@@ -11,6 +13,7 @@ public class ShiftDto {
     private Integer participantsLimit;
     private String location;
     private Integer activityId;
+    private List<Integer> enrollmentIds;
 
     public ShiftDto() {}
 
@@ -21,6 +24,9 @@ public class ShiftDto {
         this.participantsLimit = shift.getParticipantsLimit();
         this.location = shift.getLocation();
         this.activityId = shift.getActivity().getId();
+        this.enrollmentIds = shift.getEnrollments().stream()
+                .map(enrollment -> enrollment.getId())
+                .toList();
     }
 
     public Integer getId() {
@@ -69,5 +75,13 @@ public class ShiftDto {
 
     public void setActivityId(Integer activityId) {
         this.activityId = activityId;
+    }
+
+    public List<Integer> getEnrollmentIds() {
+        return enrollmentIds;
+    }
+
+    public void setEnrollmentIds(List<Integer> enrollmentIds) {
+        this.enrollmentIds = enrollmentIds;
     }
 }
