@@ -87,6 +87,7 @@ public enum ErrorMessage {
     SHIFT_PARTICIPATION_INVALID("Shift participation can not be null"),
     ENROLLMENT_REQUIRES_SHIFTS("Shifts associated with enrollment are required"),
     SHIFT_NOT_FOUND("Shift not found with id %d"),
+    ENROLLMENT_SHIFTS_HAVE_DIFFERENT_ACTIVITIES("All shifts associated with an enrollment must belong to the same activity"),
     ;
 
     public final String label;

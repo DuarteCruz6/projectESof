@@ -136,6 +136,7 @@ public class Enrollment {
         enrollOnce();
         enrollBeforeDeadline();
         shiftsAreRequired();
+        shiftsBelongToSameActivity();
     }
 
     private void motivationIsRequired() {
@@ -166,6 +167,18 @@ public class Enrollment {
     private void shiftsAreRequired() {
         if (this.shifts.isEmpty()) {
             throw new HEException(ENROLLMENT_REQUIRES_SHIFTS);
+        }
+    }
+
+    private void shiftsBelongToSameActivity() {
+        if (this.shifts.size() > 1) {
+            Activity firstShiftActivity = this.shifts.get(0).getActivity();
+            
+            for (int i = 1; i < this.shifts.size(); i++) {
+                if (!this.shifts.get(i).getActivity().equals(firstShiftActivity)) {
+                    throw new HEException(ENROLLMENT_SHIFTS_HAVE_DIFFERENT_ACTIVITIES);
+                }
+            }
         }
     }
 }
