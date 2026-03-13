@@ -280,7 +280,7 @@ class SpockTest extends Specification {
 
     def createParticipation(activity, volunteer, shift, participationDto) {
         participationDto.volunteerId = volunteer.getId()
-        def participation = new Participation(activity, volunteer, shift, participationDto)
+        def participation = new Participation(volunteer, shift, participationDto)
         participationRepository.save(participation)
         return participation
     }

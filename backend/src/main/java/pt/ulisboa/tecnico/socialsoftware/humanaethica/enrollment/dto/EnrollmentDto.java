@@ -23,16 +23,15 @@ public class EnrollmentDto {
 
     public EnrollmentDto(Enrollment enrollment) {
         this.id = enrollment.getId();
-
-        Activity activity = enrollment.getShifts().get(0).getActivity();
-        this.activityId = activity.getId();
-        this.isParticipating = activity.getParticipations().stream()
-            .anyMatch(participation -> participation.getVolunteer().getId().equals(enrollment.getVolunteer().getId()));
-
+        this.activityId = enrollment.getShifts().get(0).getActivity().getId();
         this.volunteerId = enrollment.getVolunteer().getId();
         this.volunteerName = enrollment.getVolunteer().getName();
         this.motivation = enrollment.getMotivation();
         this.enrollmentDateTime = DateHandler.toISOString(enrollment.getEnrollmentDateTime());
+        this.isParticipating = enrollment.getShifts().stream()
+                .flatMap(shift -> shift.getParticipations().stream())
+                .anyMatch(participation -> participation.getVolunteer().getId()
+                        .equals(enrollment.getVolunteer().getId()));
         this.shifts = enrollment.getShifts().stream()
                 .map(shift->new ShiftDto(shift))
                 .toList();

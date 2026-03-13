@@ -8,8 +8,11 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
+
 import spock.lang.Unroll
 
 import java.time.LocalDateTime
@@ -259,7 +262,106 @@ class CreateEnrollmentMethodTest extends SpockTest {
         "shift 1 inside shift 2" | LocalDateTime.now().plusDays(2) | LocalDateTime.now().plusDays(3) | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(4)
         "exact same times"       | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(2) | LocalDateTime.now().plusDays(1) | LocalDateTime.now().plusDays(2)
     }
+    
+    def "enrollment dto evaluates isParticipating to true when volunteer has a participation in shifts"() {
+        given: "independent and strictly defined mocks"
+        def testEnrollment = Mock(Enrollment)
+        def testVolunteer = Mock(Volunteer)
+        def testActivity = Mock(Activity)
+        def testShift = Mock(Shift)
+        def testParticipation = Mock(Participation)
+        
+        and: "volunteer setup"
+        _ * testVolunteer.getId() >> 100
+        _ * testVolunteer.getName() >> "John Doe"
+        _ * testVolunteer.getRole() >> User.Role.VOLUNTEER
+        
+        and: "activity setup"
+        _ * testActivity.getId() >> 10
+        
+        and: "enrollment setup"
+        _ * testEnrollment.getId() >> 1
+        _ * testEnrollment.getActivity() >> testActivity
+        _ * testEnrollment.getVolunteer() >> testVolunteer
+        _ * testEnrollment.getMotivation() >> "Helping out"
+        _ * testEnrollment.getEnrollmentDateTime() >> LocalDateTime.now()
+        _ * testEnrollment.getShifts() >> [testShift]
 
+        and: "shift setup"
+        _ * testShift.getId() >> 99
+        _ * testShift.getActivity() >> testActivity
+        _ * testShift.getStartTime() >> LocalDateTime.now().plusDays(1)
+        _ * testShift.getEndTime() >> LocalDateTime.now().plusDays(2)
+        _ * testShift.getParticipantsLimit() >> 5
+        _ * testShift.getLocation() >> "Campus"
+        _ * testShift.getParticipations() >> [testParticipation]
+        _ * testShift.getEnrollments() >> []
+
+        and: "participation setup (Matches enrollment volunteer)"
+        _ * testParticipation.getId() >> 55
+        _ * testParticipation.getShift() >> testShift
+        _ * testParticipation.getActivity() >> testActivity
+        _ * testParticipation.getVolunteer() >> testVolunteer 
+        _ * testParticipation.getAcceptanceDate() >> LocalDateTime.now()
+
+        when: "creating the DTO"
+        def dto = new EnrollmentDto(testEnrollment)
+
+        then: "isParticipating evaluates to true"
+        dto.isParticipating == true
+    }
+
+    def "enrollment dto evaluates isParticipating to false when shift participations belong to other volunteers"() {
+        given: "independent and strictly defined mocks"
+        def testEnrollment = Mock(Enrollment)
+        def testVolunteer = Mock(Volunteer)
+        def otherVolunteer = Mock(Volunteer)
+        def testActivity = Mock(Activity)
+        def testShift = Mock(Shift)
+        def testParticipation = Mock(Participation)
+        
+        and: "volunteer setups"
+        _ * testVolunteer.getId() >> 100
+        _ * testVolunteer.getName() >> "John Doe"
+        
+        _ * otherVolunteer.getId() >> 999
+        _ * otherVolunteer.getRole() >> User.Role.VOLUNTEER
+        
+        and: "activity setup"
+        _ * testActivity.getId() >> 10
+        
+        and: "enrollment setup"
+        _ * testEnrollment.getId() >> 1
+        _ * testEnrollment.getActivity() >> testActivity
+        _ * testEnrollment.getVolunteer() >> testVolunteer
+        _ * testEnrollment.getMotivation() >> "Helping out"
+        _ * testEnrollment.getEnrollmentDateTime() >> LocalDateTime.now()
+        _ * testEnrollment.getShifts() >> [testShift]
+
+        and: "shift setup"
+        _ * testShift.getId() >> 99
+        _ * testShift.getActivity() >> testActivity
+        _ * testShift.getStartTime() >> LocalDateTime.now().plusDays(1)
+        _ * testShift.getEndTime() >> LocalDateTime.now().plusDays(2)
+        _ * testShift.getParticipantsLimit() >> 5
+        _ * testShift.getLocation() >> "Campus"
+        _ * testShift.getParticipations() >> [testParticipation]
+        _ * testShift.getEnrollments() >> []
+
+        and: "participation setup (Different volunteer)"
+        _ * testParticipation.getId() >> 55
+        _ * testParticipation.getShift() >> testShift
+        _ * testParticipation.getActivity() >> testActivity
+        _ * testParticipation.getVolunteer() >> otherVolunteer
+        _ * testParticipation.getAcceptanceDate() >> LocalDateTime.now()
+
+        when: "creating the DTO"
+        def dto = new EnrollmentDto(testEnrollment)
+
+        then: "isParticipating safely evaluates to false"
+        dto.isParticipating == false
+    }
+    
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
 }

@@ -51,12 +51,12 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         def volunteerOne = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         def volunteerTwo = createVolunteer(USER_2_NAME, USER_2_USERNAME, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
 
-        def participation1 = new Participation(activity, volunteerOne, shift, new ParticipationDto())
+        def participation1 = new Participation(volunteerOne, shift, new ParticipationDto())
         participation1.setMemberRating(1)
         participation1.setMemberReview(MEMBER_REVIEW)
         participationRepository.save(participation1)
 
-        def participation2 = new Participation(activity, volunteerTwo, shift, new ParticipationDto())
+        def participation2 = new Participation(volunteerTwo, shift, new ParticipationDto())
         participation2.setMemberRating(2)
         participation2.setMemberReview(MEMBER_REVIEW)
         participationRepository.save(participation2)

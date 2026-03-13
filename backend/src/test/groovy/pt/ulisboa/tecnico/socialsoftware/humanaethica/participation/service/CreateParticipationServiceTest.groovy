@@ -225,6 +225,25 @@ class CreateParticipationServiceTest extends SpockTest {
         and:
         participationRepository.findAll().size() == 0
     }
+    
+    def "create participation and violate shift belongs to activity invariant"() {
+        given: "a valid dto using the real volunteer from setup()"
+        def dto = new ParticipationDto()
+        dto.setVolunteerId(volunteer.getId())
+
+        and: "a second, real activity in the database"
+        def activityDto2 = createActivityDto(ACTIVITY_NAME_2, ACTIVITY_REGION_1, 5, ACTIVITY_DESCRIPTION_1,
+                TWO_DAYS_AGO, ONE_DAY_AGO, NOW, null)
+        def differentActivity = new Activity(activityDto2, activity.getInstitution(), new ArrayList<>())
+        activityRepository.save(differentActivity)
+
+        when: "attempting to create the participation"
+        participationService.createParticipation(differentActivity.getId(), shift.getId(), dto)
+
+        then: "it throws the invalid shift/activity exception"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_ACTIVITY_INVALID
+    }
 
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}

@@ -37,6 +37,7 @@ class CreateShiftServiceTest extends SpockTest {
         activityRepository.save(activity)
 
         shift = new Shift()
+        shift.setParticipantsLimit(3)
         shift.setActivity(activity)
         shift.setStartTime(IN_TWO_DAYS)
         shift.setEndTime(IN_THREE_DAYS)
@@ -133,11 +134,8 @@ class CreateShiftServiceTest extends SpockTest {
         
         and: "a participation exists for the shift"
         def participationDto = new ParticipationDto()
-        def participation = new Participation(activity, volunteer, shift, participationDto)
+        def participation = new Participation(volunteer, shift, participationDto)
         participationRepository.save(participation)
-        
-        and: "we manually link the participation to the shift in memory"
-        shift.getParticipations().add(participation)
 
         when: "getting participations through the service"
         def result = shiftService.getParticipations(shift.getId())
@@ -191,12 +189,8 @@ class CreateShiftServiceTest extends SpockTest {
         userRepository.save(volunteer)
     
         and: "a participation linked to the shift and volunteer"
-        def participation = new Participation(activity, volunteer, shift, new ParticipationDto())
+        def participation = new Participation(volunteer, shift, new ParticipationDto())
         participationRepository.save(participation)
-        
-        and: "the shift is aware of the participation"
-        shift.getParticipations().add(participation)
-        shiftRepository.save(shift)
     
         when: "getting participations through the service"
         def result = shiftService.getParticipations(shift.getId())
@@ -216,13 +210,12 @@ class CreateShiftServiceTest extends SpockTest {
             and: "a participation with a volunteer (role MEMBER)"
             volunteer.setRole(User.Role.MEMBER)
             userRepository.save(volunteer)
-            def part1 = new Participation(activity, volunteer, shift, new ParticipationDto())
+        def part1 = new Participation(volunteer, shift, new ParticipationDto())
             participationRepository.save(part1)
         
             and: "a real participation where the volunteer is intentionally left null"
             def part2 = new Participation()
             part2.setShift(shift)
-            part2.setActivity(activity)
             part2.setAcceptanceDate(NOW)
             
             participationRepository.save(part2)
