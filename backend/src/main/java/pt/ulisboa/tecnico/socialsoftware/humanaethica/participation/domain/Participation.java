@@ -1,16 +1,26 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain;
 
-import jakarta.persistence.*;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.ParticipationService;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
-
 import java.time.LocalDateTime;
 
-import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ACCEPTANCE_BEFORE_DEADLINE;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ACTIVITY_NOT_FOUND;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_IS_FULL;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_RATING_BEFORE_END;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_RATING_BETWEEN_ONE_AND_FIVE;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_REVIEW_LENGTH_INVALID;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_SHIFT_NULL;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
 @Entity
 public class Participation {
@@ -24,10 +34,6 @@ public class Participation {
     private String volunteerReview;
     private String memberReview;
 
-
-
-    @ManyToOne
-    private Activity activity;
     @ManyToOne
     private Volunteer volunteer;
     @ManyToOne
@@ -35,10 +41,9 @@ public class Participation {
 
     public Participation() {}
 
-    public Participation(Activity activity, Volunteer volunteer, Shift shift, ParticipationDto participationDto){
-        setActivity(activity);
-        setVolunteer(volunteer);
+    public Participation(Volunteer volunteer, Shift shift, ParticipationDto participationDto){
         setShift(shift);
+        setVolunteer(volunteer);
         setAcceptanceDate(LocalDateTime.now());
         setMemberRating(participationDto.getMemberRating());
         setMemberReview(participationDto.getMemberReview());
@@ -49,6 +54,9 @@ public class Participation {
     
     public void setShift(Shift shift) {
         this.shift = shift;
+        if (this.shift != null) {
+            this.shift.addParticipation(this);
+        }
     }
     
     public Shift getShift() {
@@ -74,8 +82,12 @@ public class Participation {
     }
 
     public void delete(){
-        volunteer.deleteParticipation(this);
-        activity.deleteParticipation(this);
+        if (volunteer != null) {
+            volunteer.deleteParticipation(this);
+        }
+        if (shift != null) {
+            shift.removeParticipation(this);
+        }
     }
 
     public Integer getId() {
@@ -89,6 +101,10 @@ public class Participation {
 
     public LocalDateTime getAcceptanceDate() {
         return acceptanceDate;
+    }
+    
+    public Activity getActivity() {
+        return this.shift != null ? this.shift.getActivity() : null;
     }
 
     public void setAcceptanceDate(LocalDateTime acceptanceDate) {
@@ -127,15 +143,6 @@ public class Participation {
         this.memberReview = memberReview;
     }
 
-    public Activity getActivity() {
-        return activity;
-    }
-
-    public void setActivity(Activity activity) {
-        this.activity = activity;
-        this.activity.addParticipation(this);
-    }
-
     public Volunteer getVolunteer() {
         return volunteer;
     }
@@ -156,26 +163,51 @@ public class Participation {
     }
 
     private void participateOnce() {
-        if (this.activity.getParticipations().stream()
-                .anyMatch(participation -> participation != this && participation.getVolunteer() == this.volunteer)) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            throw new HEException(PARTICIPATION_ACTIVITY_NOT_FOUND);
+        }
+    
+        boolean alreadyParticipating = this.shift.getParticipations().stream()
+                .anyMatch(p -> p != this && p.getVolunteer() == this.volunteer);
+    
+        if (alreadyParticipating) {
             throw new HEException(PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING);
         }
     }
 
     private void numberOfParticipantsLessOrEqualLimit() {
-        if (this.activity.getNumberOfParticipatingVolunteers() > this.activity.getParticipantsNumberLimit()) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            throw new HEException(PARTICIPATION_ACTIVITY_NOT_FOUND);
+        }
+    
+        long totalParticipations = this.shift.getParticipations().size();
+    
+        if (totalParticipations > activity.getParticipantsNumberLimit()) {
             throw new HEException(PARTICIPATION_IS_FULL);
         }
     }
 
     private void acceptanceAfterDeadline() {
-        if (this.acceptanceDate.isBefore(this.activity.getApplicationDeadline())) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            throw new HEException(PARTICIPATION_ACTIVITY_NOT_FOUND);
+        }
+    
+        if (this.acceptanceDate.isBefore(activity.getApplicationDeadline())) {
             throw new HEException(PARTICIPATION_ACCEPTANCE_BEFORE_DEADLINE);
         }
     }
 
     private void ratingAfterEnd() {
-        if ((volunteerRating != null || memberRating != null) && LocalDateTime.now().isBefore(activity.getEndingDate())) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            throw new HEException(PARTICIPATION_ACTIVITY_NOT_FOUND);
+        }
+    
+        if ((volunteerRating != null || memberRating != null) &&
+                LocalDateTime.now().isBefore(activity.getEndingDate())) {
             throw new HEException(PARTICIPATION_RATING_BEFORE_END);
         }
     }

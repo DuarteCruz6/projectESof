@@ -2,11 +2,11 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain;
 
 import jakarta.persistence.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.dto.ActivityDto;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.report.domain.Report;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.domain.Theme;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
@@ -47,9 +47,6 @@ public class Activity {
     private Institution institution;
     @Column(name = "creation_date")
     private LocalDateTime creationDate;
-
-    @OneToMany(mappedBy = "activity")
-    private List<Participation> participations = new ArrayList<>();
 
     @OneToMany(mappedBy = "activity")
     private List<Report> reports = new ArrayList<>();
@@ -190,23 +187,15 @@ public class Activity {
     public Integer getSuspendedByUserId() {return this.suspendedByUserId;}
 
     public List<Participation> getParticipations() {
-        return participations;
-    }
-
-    public void addParticipation(Participation participation) {
-        this.participations.add(participation);
-    }
-
-    public void deleteParticipation(Participation participation) {
-        this.participations.remove(participation);
+        List<Participation> result = new ArrayList<>();
+        for (Shift shift : this.shifts) {
+            result.addAll(shift.getParticipations());
+        }
+        return result;
     }
 
     public int getNumberOfParticipatingVolunteers() {
-        return this.participations.size();
-    }
-
-    public void setParticipations(List<Participation> participations) {
-        this.participations = participations;
+        return getParticipations().size();
     }
 
     private void activityCannotBeSuspended() {

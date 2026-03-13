@@ -68,9 +68,12 @@ class GetParticipationsByActivityServiceTest extends SpockTest {
     def "get one participation of an activity"() {
         given:
         def volunteer = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-        and:
+        and: "one participation in the first activity and one in a different activity/shift"
         createParticipation(activity, volunteer, shift, participationDto1)
-        createParticipation(otherActivity, volunteer, shift, participationDto1)
+        def otherShiftDto = createShiftDto(ONE_DAY_AGO, NOW, 3, SHIFT_LOCATION_1, otherActivity)
+        def createdOtherShiftDto = shiftService.createShift(otherActivity.id, otherShiftDto)
+        def otherShift = shiftRepository.findById(createdOtherShiftDto.id).get()
+        createParticipation(otherActivity, volunteer, otherShift, participationDto1)
 
         when:
         def participations = participationService.getParticipationsByActivity(activity.id)

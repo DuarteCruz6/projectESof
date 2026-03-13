@@ -29,16 +29,17 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
     def setup() {
         given:
 
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
+        shift.getActivity() >> activity
 
         participationDto = new ParticipationDto()
         participationDto.memberRating = 4
         participationDto.memberReview = VOLUNTEER_REVIEW
-        participation = new Participation(activity, volunteer, shift, participationDto)
+        participation = new Participation(volunteer, shift, participationDto)
 
 
         participationDtoUpdated = new ParticipationDto()

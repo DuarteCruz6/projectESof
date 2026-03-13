@@ -30,21 +30,21 @@ class CreateParticipationMethodTest extends SpockTest {
     def setup() {
         given:
         participationDto = new ParticipationDto()
+        shift.getActivity() >> activity
+        shift.getParticipations() >> []
+        activity.getShifts() >> []
     }
 
     def "member creates a participation"() {
         given:
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
-        otherParticipation.getVolunteer() >> otherVolunteer
 
         when:
-        def result = new Participation(activity, volunteer, shift, participationDto)
+        def result = new Participation(volunteer, shift, participationDto)
 
         then: "checks results"
         result.memberRating == 5
@@ -53,21 +53,27 @@ class CreateParticipationMethodTest extends SpockTest {
         result.activity == activity
         result.volunteer == volunteer
         and: "check that it is added"
-        1 * activity.addParticipation(_)
+        1 * shift.addParticipation(_)
         1 * volunteer.addParticipation(_)
     }
 
     def "create participation and violate participate once invariant"() {
-        given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
-        activity.getApplicationDeadline() >> TWO_DAYS_AGO
-        activity.getEndingDate() >> ONE_DAY_AGO
-        activity.getParticipantsNumberLimit() >> 3
+        given: "Create isolated mocks to avoid setup() contamination"
+        Shift testShift = Mock(Shift)
+        Activity testActivity = Mock(Activity)
+        
+        and: "Wire them up"
+        testShift.getActivity() >> testActivity
+        testShift.getParticipations() >> [otherParticipation]
+        
+        testActivity.getParticipantsNumberLimit() >> 3
+        testActivity.getApplicationDeadline() >> TWO_DAYS_AGO
+        testActivity.getEndingDate() >> ONE_DAY_AGO
+        
         otherParticipation.getVolunteer() >> volunteer
 
-        when:
-        new Participation(activity, volunteer, shift, participationDto)
+        when: "Pass the fresh testShift instead of the class-level shift"
+        new Participation(volunteer, testShift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -76,8 +82,8 @@ class CreateParticipationMethodTest extends SpockTest {
 
     def "create participation and violate acceptance after deadline invariant"() {
         given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> IN_ONE_DAY
         activity.getEndingDate() >> IN_TWO_DAYS
         activity.getParticipantsNumberLimit() >> 3
@@ -86,7 +92,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberRating = null
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -97,15 +103,15 @@ class CreateParticipationMethodTest extends SpockTest {
         given:
         participationDto.memberReview = MEMBER_REVIEW
         participationDto.memberRating = 5
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> ONE_DAY_AGO
         activity.getEndingDate() >> IN_TWO_DAYS
         activity.getParticipantsNumberLimit() >> 3
         otherParticipation.getVolunteer() >> otherVolunteer
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -113,16 +119,24 @@ class CreateParticipationMethodTest extends SpockTest {
     }
 
     def "create participant and violate number of participants less or equal limit invariant"() {
-        given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
-        activity.getApplicationDeadline() >> TWO_DAYS_AGO
-        activity.getEndingDate() >> ONE_DAY_AGO
-        activity.getParticipantsNumberLimit() >> 1
-        otherParticipation.getVolunteer() >> otherVolunteer
+        given: "Create isolated mocks to avoid setup() contamination"
+        Shift testShift = Mock(Shift)
+        Activity testActivity = Mock(Activity)
+        Participation anotherParticipation = Mock(Participation)
 
-        when:
-        new Participation(activity, volunteer, shift, participationDto)
+        and: "Wire them up"
+        testShift.getActivity() >> testActivity
+        testShift.getParticipations() >> [otherParticipation, anotherParticipation]
+        
+        testActivity.getParticipantsNumberLimit() >> 1
+        testActivity.getApplicationDeadline() >> TWO_DAYS_AGO
+        testActivity.getEndingDate() >> ONE_DAY_AGO
+        
+        otherParticipation.getVolunteer() >> otherVolunteer
+        volunteer.getParticipations() >> [otherParticipation]
+
+        when: "Pass the fresh testShift instead of the class-level shift"
+        new Participation(volunteer, testShift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -132,8 +146,8 @@ class CreateParticipationMethodTest extends SpockTest {
     @Unroll
     def "create participation and violate member rating in range 1..5: rating=#rating"() {
         given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
@@ -142,7 +156,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberRating = rating
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -155,8 +169,8 @@ class CreateParticipationMethodTest extends SpockTest {
     @Unroll
     def "create participation and violate volunteer rating in range 1..5: rating=#rating"() {
         given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
@@ -165,7 +179,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.volunteerRating = rating
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -178,8 +192,8 @@ class CreateParticipationMethodTest extends SpockTest {
     @Unroll
     def "create participation and violate volunteer review length: review=#review"() {
         given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
@@ -188,7 +202,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.volunteerReview = review
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -201,8 +215,8 @@ class CreateParticipationMethodTest extends SpockTest {
     @Unroll
     def "create participation and violate member review length: review=#review"() {
         given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
@@ -211,7 +225,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberReview = review
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -223,8 +237,8 @@ class CreateParticipationMethodTest extends SpockTest {
     
     def "create participation and violate shift not null: review=#review"() {
         given:
-        activity.getParticipations() >> [otherParticipation]
-        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getShifts() >> [shift]
+        shift.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
@@ -233,7 +247,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberReview = review
 
         when:
-        new Participation(activity, volunteer, null, participationDto)
+        new Participation(volunteer, null, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -400,6 +414,201 @@ class CreateParticipationMethodTest extends SpockTest {
         dto.memberReview == null
     }
     
+    def "get participations and count when activity has no shifts"() {
+        given: "an activity with the default empty shift list"
+        def activity = new Activity()
+
+        when: "fetching participations"
+        def participations = activity.getParticipations()
+        def count = activity.getNumberOfParticipatingVolunteers()
+
+        then: "results are empty and zero"
+        participations.isEmpty()
+        count == 0
+    }
+
+    def "get participations and count when activity has shifts but no participations"() {
+        given: "an activity"
+        def activity = new Activity()
+        
+        and: "a mocked shift that returns an empty list of participations"
+        def shift = Mock(Shift)
+        _ * shift.getParticipations() >> []
+        
+        activity.addShift(shift)
+
+        when: "fetching participations"
+        def participations = activity.getParticipations()
+        def count = activity.getNumberOfParticipatingVolunteers()
+
+        then: "results are empty and zero"
+        participations.isEmpty()
+        count == 0
+    }
+
+    def "get participations and count when activity has multiple shifts with participations"() {
+        given: "an activity"
+        def activity = new Activity()
+
+        and: "mocked participations"
+        def p1 = Mock(Participation)
+        def p2 = Mock(Participation)
+        def p3 = Mock(Participation)
+
+        and: "mocked shifts with varying amounts of participations"
+        def shift1 = Mock(Shift)
+        _ * shift1.getParticipations() >> [p1, p2]
+
+        def shift2 = Mock(Shift)
+        _ * shift2.getParticipations() >> [p3]
+
+        def shift3 = Mock(Shift)
+        _ * shift3.getParticipations() >> []
+
+        and: "add shifts to the activity"
+        activity.addShift(shift1)
+        activity.addShift(shift2)
+        activity.addShift(shift3)
+
+        when: "fetching participations"
+        def participations = activity.getParticipations()
+        def count = activity.getNumberOfParticipatingVolunteers()
+
+        then: "it successfully aggregates all participations across all shifts"
+        participations.size() == 3
+        participations.containsAll([p1, p2, p3])
+        count == 3
+    }
+    
+    def "delete removes participation from both shift and volunteer"() {
+        given: "a participation with a mock shift and volunteer"
+        def participation = new Participation()
+        def shift = Mock(Shift)
+        def volunteer = Mock(Volunteer)
+        
+        participation.setShift(shift)
+        participation.setVolunteer(volunteer)
+
+        when: "delete is called"
+        participation.delete()
+
+        then: "it triggers removal methods on both dependencies"
+        1 * shift.removeParticipation(participation)
+        1 * volunteer.deleteParticipation(participation)
+    }
+
+    def "delete does not crash when shift and volunteer are null"() {
+        given: "an empty participation"
+        def participation = new Participation()
+
+        when: "delete is called"
+        participation.delete()
+
+        then: "it safely evaluates the null checks and no exception is thrown"
+        noExceptionThrown()
+    }
+
+    def "getActivity returns null if shift is null"() {
+        given: "an empty participation"
+        def participation = new Participation()
+
+        expect:
+        participation.getActivity() == null
+    }
+
+    def "getActivity returns activity if shift is not null"() {
+        given: "a participation linked to a mocked shift"
+        def participation = new Participation()
+        def shift = Mock(Shift)
+        def expectedActivity = Mock(Activity)
+        
+        shift.getActivity() >> expectedActivity
+        participation.setShift(shift)
+
+        expect:
+        participation.getActivity() == expectedActivity
+    }
+    
+    def "participateOnce throws exception when activity is null"() {
+        given: "a participation and a shift with NO activity"
+        def participation = new Participation()
+        def shift = Mock(Shift)
+        shift.getActivity() >> null
+        participation.setShift(shift)
+        
+        when: "triggering invariants"
+        participation.memberRating(new ParticipationDto())
+
+        then: "it fails on the very first check"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_ACTIVITY_NOT_FOUND
+    }
+
+    def "numberOfParticipantsLessOrEqualLimit throws exception when activity is null"() {
+        given: "a spied participation to intercept internal method calls"
+        def participation = Spy(new Participation())
+        def shift = Mock(Shift)
+        def mockActivity = Mock(Activity)
+        
+        participation.setShift(shift)
+        shift.getParticipations() >> []
+        
+        and: "getActivity() returns an Activity for the 1st check, but null for the 2nd"
+        participation.getActivity() >>> [mockActivity, null]
+        
+        when: "triggering invariants"
+        participation.memberRating(new ParticipationDto())
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_ACTIVITY_NOT_FOUND
+    }
+
+    def "acceptanceAfterDeadline throws exception when activity is null"() {
+        given: "a spied participation"
+        def participation = Spy(new Participation())
+        def shift = Mock(Shift)
+        def mockActivity = Mock(Activity)
+        
+        participation.setShift(shift)
+        shift.getParticipations() >> []
+        _ * mockActivity.getParticipantsNumberLimit() >> 5
+        
+        and: "getActivity() returns an Activity for 1st & 2nd checks, but null for the 3rd"
+        participation.getActivity() >>> [mockActivity, mockActivity, null]
+        
+        when: "triggering invariants"
+        participation.memberRating(new ParticipationDto())
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_ACTIVITY_NOT_FOUND
+    }
+
+    def "ratingAfterEnd throws exception when activity is null"() {
+        given: "a spied participation"
+        def participation = Spy(new Participation())
+        def shift = Mock(Shift)
+        def mockActivity = Mock(Activity)
+        
+        participation.setShift(shift)
+        participation.setAcceptanceDate(LocalDateTime.now())
+        shift.getParticipations() >> []
+        
+        _ * mockActivity.getParticipantsNumberLimit() >> 5
+        _ * mockActivity.getApplicationDeadline() >> LocalDateTime.now().minusDays(1)
+        
+        and: "getActivity() returns Activity for 1st, 2nd, 3rd checks, but null for the 4th"
+        participation.getActivity() >>> [mockActivity, mockActivity, mockActivity, null]
+        
+        when: "triggering invariants"
+        participation.memberRating(new ParticipationDto())
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_ACTIVITY_NOT_FOUND
+    }
+
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
 }
