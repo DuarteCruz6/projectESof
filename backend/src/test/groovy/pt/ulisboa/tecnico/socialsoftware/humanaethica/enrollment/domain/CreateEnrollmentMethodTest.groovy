@@ -156,6 +156,47 @@ class CreateEnrollmentMethodTest extends SpockTest {
         dto.getShifts().get(0).getActivityId() == 77
     }
 
+    def "create enrollment with multiple shifts belonging to the same activity"() {
+        given:
+        activity.getEnrollments() >> []
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+
+        when:
+        def shift1 = mockShift(activity)
+        def shift2 = mockShift(activity)
+        def result = new Enrollment(activity, volunteer, [shift1, shift2], enrolmentDto)
+
+        then:
+        result.motivation == ENROLLMENT_MOTIVATION_1
+        result.activity == activity
+        result.shifts.size() == 2
+        result.shifts.contains(shift1)
+        result.shifts.contains(shift2)
+        and:
+        1 * activity.addEnrollment(_)
+        1 * volunteer.addEnrollment(_)
+    }
+
+    def "create enrollment and violate shifts belong to same activity invariant"() {
+        given:
+        activity.getEnrollments() >> []
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+
+        and:
+        Activity activity2 = Mock()
+
+        when:
+        def shift1 = mockShift(activity)
+        def shift2 = mockShift(activity2)
+        new Enrollment(activity, volunteer, [shift1, shift2], enrolmentDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_SHIFTS_HAVE_DIFFERENT_ACTIVITIES
+    }
+
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
 }
