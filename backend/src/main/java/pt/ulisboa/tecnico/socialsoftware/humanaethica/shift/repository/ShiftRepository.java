@@ -12,6 +12,6 @@ import java.util.List;
 @Transactional
 public interface ShiftRepository extends JpaRepository<Shift, Integer> {
     
-    @Query("SELECT s FROM Shift s WHERE s.activity.id = :activityId")
+    @Query("SELECT s FROM Shift s JOIN FETCH s.activity WHERE s.activity.id = :activityId")
     List<Shift> getShiftsByActivityId(Integer activityId);
 }

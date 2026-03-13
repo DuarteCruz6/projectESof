@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
@@ -22,8 +23,7 @@ class DeleteParticipationWebServiceIT extends SpockTest {
     def activity
     def volunteer
     def participationId
-
-
+    
     def setup() {
         deleteAll()
 
@@ -36,21 +36,27 @@ class DeleteParticipationWebServiceIT extends SpockTest {
 
         def activityDto = createActivityDto(ACTIVITY_NAME_1, ACTIVITY_REGION_1, 3, ACTIVITY_DESCRIPTION_1,
                 TWO_DAYS_AGO, ONE_DAY_AGO, NOW, null)
-
         activity = new Activity(activityDto, institution, new ArrayList<>())
+        activity.setState(Activity.State.APPROVED)
         activityRepository.save(activity)
 
-        def participationDto= new ParticipationDto()
+        def shift = new Shift()
+        shift.setActivity(activity)
+        shift.setStartTime(TWO_DAYS_AGO)
+        shift.setEndTime(ONE_DAY_AGO)
+        shift.setParticipantsLimit(5)
+        shift.setLocation(SHIFT_LOCATION_1)
+        shiftRepository.save(shift)
+
+        def participationDto = new ParticipationDto()
         participationDto.volunteerRating = 5
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
-
-        participationService.createParticipation(activity.id, participationDto)
+        participationService.createParticipation(activity.id, shift.id, participationDto)
 
         def storedParticipation = participationRepository.findAll().get(0)
         participationId = storedParticipation.id
-
     }
 
     def 'login as a member and delete a participation'() {

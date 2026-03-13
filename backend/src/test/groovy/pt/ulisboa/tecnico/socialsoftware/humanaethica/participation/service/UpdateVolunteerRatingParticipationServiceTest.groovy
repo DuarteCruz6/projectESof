@@ -5,6 +5,8 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
@@ -23,6 +25,7 @@ class UpdateVolunteerRatingParticipationServiceTest extends SpockTest {
     def participation
     def volunteer
     def member
+    def shift
 
 
     def setup() {
@@ -35,12 +38,15 @@ class UpdateVolunteerRatingParticipationServiceTest extends SpockTest {
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
+        
+        def shiftDto = createShiftDto(ONE_DAY_AGO, NOW, 3, SHIFT_LOCATION_1, activity)
+        shift = shiftService.createShift(activity.id, shiftDto)
 
         def participationDto = new ParticipationDto()
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
         participationDto.volunteerId = volunteer.getId()
-        participation = participationService.createParticipation(activity.id, participationDto)
+        participation = participationService.createParticipation(activity.id, shift.id, participationDto)
     }
 
     def 'volunteer updates a participation' () {

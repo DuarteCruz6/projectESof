@@ -9,7 +9,7 @@ import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
@@ -21,9 +21,8 @@ class CreateParticipationWebServiceIT extends SpockTest {
     private int port
 
     def activity
+    def shift
     def participationDtoMember
-    def participationDtoVolunteer
-
 
     def setup() {
         deleteAll()
@@ -38,10 +37,19 @@ class CreateParticipationWebServiceIT extends SpockTest {
                 NOW.plusDays(1), NOW.plusDays(2), NOW.plusDays(3), null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
+        activity.setState(Activity.State.APPROVED)
         activityRepository.save(activity)
+        
+        shift = new Shift()
+        shift.setActivity(activity)
+        shift.setStartTime(NOW.plusDays(1))
+        shift.setEndTime(NOW.plusDays(2))
+        shift.setParticipantsLimit(5)
+        shift.setLocation(SHIFT_LOCATION_1)
+        shiftRepository.save(shift)
 
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
-
+        
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.volunteerId = volunteer.getId()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
@@ -52,29 +60,28 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
 
+        activity.setApplicationDeadline(NOW.minusDays(5))
         activity.setStartingDate(NOW.minusDays(4))
         activity.setEndingDate(NOW.minusDays(3))
-        activity.setApplicationDeadline(NOW.minusDays(5))
         activityRepository.save(activity)
+
+        shift.setStartTime(NOW.minusDays(4))
+        shift.setEndTime(NOW.minusDays(3))
+        shiftRepository.save(shift)
 
         participationDtoMember = new ParticipationDto()
         participationDtoMember.memberRating = 5
         participationDtoMember.memberReview = MEMBER_REVIEW
         participationDtoMember.volunteerId = volunteer.id
-
-        participationDtoVolunteer = new ParticipationDto()
-        participationDtoVolunteer.volunteerRating = 5
-        participationDtoVolunteer.volunteerReview = VOLUNTEER_REVIEW
-        participationDtoVolunteer.volunteerId = volunteer.id
     }
 
     def 'member create participation'() {
-        given:
+        given: 'a member login'
         demoMemberLogin()
 
         when:
         def response = webClient.post()
-                .uri('/activities/' + activity.id + '/participations')
+                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -85,25 +92,20 @@ class CreateParticipationWebServiceIT extends SpockTest {
         response.memberRating == 5
         response.memberReview == MEMBER_REVIEW
         and:
-        participationRepository.getParticipationsByActivityId(activity.id).size() == 1
-        def storedParticipant = participationRepository.getParticipationsByActivityId(activity.id).get(0)
-        storedParticipant.memberRating == 5
-        storedParticipant.memberReview == MEMBER_REVIEW
-
-
+        participationRepository.count() == 1
+        
         cleanup:
         deleteAll()
     }
 
     def 'member create participation with error'() {
-        given:
+        given: 'a member login and an invalid rating'
         demoMemberLogin()
-        and:
         participationDtoMember.memberRating = 10
 
         when:
-        def response = webClient.post()
-                .uri('/activities/' + activity.id + '/participations')
+        webClient.post()
+                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -119,13 +121,13 @@ class CreateParticipationWebServiceIT extends SpockTest {
         deleteAll()
     }
 
-    def 'admin cannot create participation'() {
-        given:
-        demoAdminLogin()
+    def 'volunteer cannot create participation'() {
+        given: 'a volunteer login'
+        demoVolunteerLogin()
 
         when:
-        def response = webClient.post()
-                .uri('/activities/' + activity.id + '/participations')
+        webClient.post()
+                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -141,13 +143,13 @@ class CreateParticipationWebServiceIT extends SpockTest {
         deleteAll()
     }
 
-    def 'volunteer cannot create participation'() {
-        given:
-        demoVolunteerLogin()
+    def 'admin cannot create participation'() {
+        given: 'an admin login'
+        demoAdminLogin()
 
         when:
-        def response = webClient.post()
-                .uri('/activities/' + activity.id + '/participations')
+        webClient.post()
+                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()

@@ -3,6 +3,7 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain;
 import jakarta.persistence.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
@@ -20,7 +21,7 @@ public class Shift {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
-    
+
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private Integer participantsLimit;
@@ -28,6 +29,8 @@ public class Shift {
 
     @ManyToOne
     private Activity activity;
+    @OneToMany(mappedBy = "shift")
+    private List<Participation> participations = new ArrayList<>();
 
     @ManyToMany(mappedBy = "shifts")
     private List<Enrollment> enrollments = new ArrayList<>();
@@ -46,6 +49,23 @@ public class Shift {
 
         verifyInvariants();
     }
+    
+    public void addParticipation(Participation participation) {
+        participations.add(participation);
+    }
+
+    public List<Participation> getParticipations() {
+        return participations;
+    }
+    
+    public void setParticipations(List<Participation> participations) {
+        this.participations = participations;
+    }
+    
+    public void removeParticipation(Participation participation) {
+        participations.remove(participation);
+    }
+    
 
     public Integer getId() {
         return id;
@@ -104,6 +124,7 @@ public class Shift {
     }
 
     private void verifyInvariants() {
+        participationIsRequired();
         activityIsRequired();
         activityIsApproved();
         startTimeIsRequired();
@@ -116,6 +137,12 @@ public class Shift {
         startAfterActivityStart();
         endBeforeActivityEnd();
         totalParticipantsLimitDoesNotExceedActivityLimit();
+    }
+    
+    private void participationIsRequired() {
+        if (this.participations == null) {
+            throw new HEException(SHIFT_PARTICIPATION_INVALID);
+        }
     }
 
     private void activityIsRequired() {

@@ -6,6 +6,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
@@ -17,6 +18,7 @@ class GetParticipationsByActivityServiceTest extends SpockTest {
     def otherActivity
     def participationDto1
     def participationDto2
+    def shift
 
 
     def setup() {
@@ -31,7 +33,11 @@ class GetParticipationsByActivityServiceTest extends SpockTest {
         activityDto.name = ACTIVITY_NAME_2
         otherActivity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(otherActivity)
-
+        
+        def shiftDto = createShiftDto(ONE_DAY_AGO, NOW, 3, SHIFT_LOCATION_1, activity)
+        def createdShiftDto = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftRepository.findById(createdShiftDto.id).get()
+        
         participationDto1 = new ParticipationDto()
         participationDto1.memberRating = 1
         participationDto1.memberReview = MEMBER_REVIEW
@@ -47,8 +53,8 @@ class GetParticipationsByActivityServiceTest extends SpockTest {
         def volunteerOne = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         def volunteerTwo = createVolunteer(USER_2_NAME, USER_2_USERNAME, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         and:
-        createParticipation(activity, volunteerOne, participationDto1)
-        createParticipation(activity, volunteerTwo, participationDto2)
+        createParticipation(activity, volunteerOne, shift, participationDto1)
+        createParticipation(activity, volunteerTwo, shift, participationDto2)
 
         when:
         def participations = participationService.getParticipationsByActivity(activity.id)
@@ -63,8 +69,8 @@ class GetParticipationsByActivityServiceTest extends SpockTest {
         given:
         def volunteer = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         and:
-        createParticipation(activity, volunteer, participationDto1)
-        createParticipation(otherActivity, volunteer, participationDto1)
+        createParticipation(activity, volunteer, shift, participationDto1)
+        createParticipation(otherActivity, volunteer, shift, participationDto1)
 
         when:
         def participations = participationService.getParticipationsByActivity(activity.id)

@@ -16,6 +16,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.dto.AuthPasswordDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.repository.AuthUserRepository
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.demo.DemoService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.demo.DemoUtils
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.EnrollmentRepository
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.EnrollmentService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
@@ -277,9 +278,9 @@ class SpockTest extends Specification {
     public static final String MEMBER_REVIEW = "The volunteer did an excellent job."
     public static final String VOLUNTEER_REVIEW = "The activity was fun."
 
-    def createParticipation(activity, volunteer, participationDto ) {
+    def createParticipation(activity, volunteer, shift, participationDto) {
         participationDto.volunteerId = volunteer.getId()
-        def participation = new Participation(activity, volunteer, participationDto)
+        def participation = new Participation(activity, volunteer, shift, participationDto)
         participationRepository.save(participation)
         return participation
     }
@@ -358,14 +359,11 @@ class SpockTest extends Specification {
         return shiftDto
     }
 
-    // helper that returns a plain mock; useful in pure domain tests where we don't
-    // want to satisfy all of the Shift invariants. the returned shift is never
-    // persisted and its methods are no‑ops.
     def mockShift(activity) {
         def shift = Mock(Shift)
         shift.getActivity() >> activity
-        shift.addEnrollment(_ as Enrollment) >> { /* no-op */ }
-        shift.removeEnrollment(_ as Enrollment) >> { /* no-op */ }
+        shift.addEnrollment(_ as Enrollment) >> {}
+        shift.removeEnrollment(_ as Enrollment) >> {}
         return shift
     }
 

@@ -6,6 +6,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 
 public class ParticipationDto {
     private Integer id;
+    private Integer shiftId;
     private Integer activityId;
     private Integer volunteerId;
     private Integer memberRating;
@@ -20,8 +21,13 @@ public class ParticipationDto {
 
     public ParticipationDto(Participation participation,  User.Role userRole) {
         this.id = participation.getId();
+        this.shiftId = participation.getShift().getId();
         this.activityId = participation.getActivity().getId();
-        this.volunteerId = participation.getVolunteer().getId();
+        
+        if (participation.getVolunteer() != null) {
+                    this.volunteerId = participation.getVolunteer().getId();
+        }
+        
         this.acceptanceDate = DateHandler.toISOString(participation.getAcceptanceDate());
 
         if (userRole == User.Role.MEMBER) {
@@ -56,6 +62,14 @@ public class ParticipationDto {
 
     public void setActivityId(Integer activityId) {
         this.activityId = activityId;
+    }
+    
+    public Integer getShiftId() {
+        return shiftId;
+    }
+
+    public void setShiftId(Integer shiftId) {
+        this.shiftId = shiftId;
     }
 
     public Integer getVolunteerId() {

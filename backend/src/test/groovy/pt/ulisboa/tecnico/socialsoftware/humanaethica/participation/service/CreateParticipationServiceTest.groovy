@@ -5,6 +5,9 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
@@ -19,6 +22,7 @@ class CreateParticipationServiceTest extends SpockTest {
     def volunteer
     def member
     def activity
+    def shift
 
 
 
@@ -27,11 +31,14 @@ class CreateParticipationServiceTest extends SpockTest {
         volunteer = authUserService.loginDemoVolunteerAuth().getUser()
         member = authUserService.loginDemoMemberAuth().getUser()
 
-        def activityDto = createActivityDto(ACTIVITY_NAME_1,ACTIVITY_REGION_1,3,ACTIVITY_DESCRIPTION_1,
+        def activityDto = createActivityDto(ACTIVITY_NAME_1,ACTIVITY_REGION_1,5,ACTIVITY_DESCRIPTION_1,
                 TWO_DAYS_AGO, ONE_DAY_AGO, NOW,null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
+        
+        def shiftDto = createShiftDto(ONE_DAY_AGO, NOW, 3, SHIFT_LOCATION_1, activity)
+        shift = shiftService.createShift(activity.id, shiftDto)
     }
 
     def 'create participation as member' () {
@@ -42,7 +49,7 @@ class CreateParticipationServiceTest extends SpockTest {
         participationDto.volunteerId = volunteer.id
 
         when:
-        def result = participationService.createParticipation(activity.id, participationDto)
+        def result = participationService.createParticipation(activity.id, shift.id, participationDto)
 
         then:
         result.memberRating == 5
@@ -67,7 +74,7 @@ class CreateParticipationServiceTest extends SpockTest {
         participationDto.volunteerId = getVolunteerId(volunteerId)
 
         when:
-        participationService.createParticipation(getActivityId(activityId), getParticipationDto(participationValue,participationDto))
+        participationService.createParticipation(getActivityId(activityId), shift.id, getParticipationDto(participationValue,participationDto))
 
         then:
         def error = thrown(HEException)
@@ -93,7 +100,7 @@ class CreateParticipationServiceTest extends SpockTest {
         participationDto.volunteerId = volunteer.id
 
         when:
-        participationService.createParticipation(activity.id, participationDto)
+        participationService.createParticipation(activity.id, shift.id, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -132,6 +139,91 @@ class CreateParticipationServiceTest extends SpockTest {
             return participationDto
         }
         return null
+    }
+    
+    def 'get volunteer participations sorted by acceptance date'() {
+        given: "a second activity with its own shift"
+        def activityDto2 = createActivityDto(ACTIVITY_NAME_2, ACTIVITY_REGION_1, 5, ACTIVITY_DESCRIPTION_1,
+                TWO_DAYS_AGO, ONE_DAY_AGO, NOW, null)
+        def activity2 = new Activity(activityDto2, activity.institution, new ArrayList<>())
+        activityRepository.save(activity2)
+    
+        def shiftDto2 = createShiftDto(ONE_DAY_AGO, NOW, 1, SHIFT_LOCATION_1, activity2)
+        def shift2 = shiftService.createShift(activity2.id, shiftDto2)
+    
+        and: "two participations for the SAME volunteer in DIFFERENT activities"
+        def dto1 = new ParticipationDto()
+        dto1.volunteerId = volunteer.id
+        dto1.volunteerRating = 5
+        dto1.volunteerReview = ASSESSMENT_REVIEW_1
+    
+        def dto2 = new ParticipationDto()
+        dto2.volunteerId = volunteer.id
+        dto2.volunteerRating = 4
+        dto2.volunteerReview = ASSESSMENT_REVIEW_2
+    
+        when: "creating the participations"
+        participationService.createParticipation(activity.id, shift.id, dto1)
+        participationService.createParticipation(activity2.id, shift2.id, dto2)
+    
+        and: "manually adjusting acceptance dates to verify sorting"
+        def participations = participationRepository.findAll()
+        participations.find { it.activity.id == activity.id }.setAcceptanceDate(LocalDateTime.now())
+        participations.find { it.activity.id == activity2.id }.setAcceptanceDate(LocalDateTime.now().minusDays(1))
+        participationRepository.saveAll(participations)
+    
+        then: "retrieving history returns the earlier acceptance date first"
+        def result = participationService.getVolunteerParticipations(volunteer.id)
+        
+        result.size() == 2
+        result.get(0).volunteerRating == 4
+        result.get(1).volunteerRating == 5
+    }
+    
+    def 'get volunteer participations throws exception for null user'() {
+        when:
+        participationService.getVolunteerParticipations(null)
+    
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.USER_NOT_FOUND
+    }
+    
+    def 'create participation with non-existent shift id'() {
+        given: "a valid DTO and activity"
+        def participationDto = new ParticipationDto()
+        participationDto.volunteerReview = MEMBER_REVIEW
+        participationDto.volunteerRating = 5
+        participationDto.volunteerId = volunteer.id
+        
+        def nonExistentShiftId = 999
+    
+        when: "trying to create participation with a non-existent shift"
+        participationService.createParticipation(activity.id, nonExistentShiftId, participationDto)
+    
+        then: "a SHIFT_NOT_FOUND error is thrown"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_NOT_FOUND
+        
+        and: "no participation was created"
+        participationRepository.findAll().size() == 0
+    }
+    
+    def 'shift null'() {
+        given:
+        def participationDto = new ParticipationDto()
+        participationDto.volunteerReview = MEMBER_REVIEW
+        participationDto.volunteerRating = 5
+        participationDto.volunteerId = volunteer.id
+
+        when:
+        participationService.createParticipation(activity.id, null, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_NOT_FOUND
+        and:
+        participationRepository.findAll().size() == 0
     }
 
     @TestConfiguration

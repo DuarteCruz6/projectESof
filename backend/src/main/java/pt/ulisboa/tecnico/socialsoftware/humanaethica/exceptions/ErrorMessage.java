@@ -46,6 +46,8 @@ public enum ErrorMessage {
     ENROLLMENT_REQUIRES_MOTIVATION("To apply to an activity you have to write a motivation longer than 10 characters"),
     ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED("The volunteer is already enrolled"),
     ENROLLMENT_AFTER_DEADLINE("The enrollment period is already closed"),
+    
+    //Participation
     PARTICIPATION_IS_FULL("No vacancies"),
     PARTICIPATION_ACCEPTANCE_BEFORE_DEADLINE("The enrollment period is still open"),
     PARTICIPATION_NOT_FOUND("Participation not found with id %d"),
@@ -57,6 +59,8 @@ public enum ErrorMessage {
     PARTICIPATION_MEMBER_REVIEW_NOT_ALLOWED("Members cannot create or edit a volunteer review"),
     PARTICIPATION_VOLUNTEER_REVIEW_NOT_ALLOWED("Volunteers cannot create or edit a member review"),
     PARTICIPATION_INVALID_RATING("Participation cannot be created with both volunteer and member ratings"),
+    PARTICIPATION_SHIFT_NULL("Shift can not be null"),
+    
     ASSESSMENT_VOLUNTEER_CAN_ASSESS_INSTITUTION_ONLY_ONCE("Volunteer has already assessed the institution"),
     ASSESSMENT_ONLY_IF_INSTITUTION_HAS_FINISHED_ACTIVITIES("Institution does not have any finished activity"),
     ASSESSMENT_REQUIRES_REVIEW("To do an assessment have to write a review message"),
@@ -80,6 +84,7 @@ public enum ErrorMessage {
     SHIFT_START_BEFORE_ACTIVITY_START("Shift start is before activity start"),
     SHIFT_END_AFTER_ACTIVITY_END("Shift end is after activity end"),
     SHIFT_REQUIRES_INFORMATION("Information about shift is required"),
+    SHIFT_PARTICIPATION_INVALID("Shift participation can not be null"),
     ENROLLMENT_REQUIRES_SHIFTS("Shifts associated with enrollment are required"),
     SHIFT_NOT_FOUND("Shift not found with id %d"),
     ;

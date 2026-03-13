@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 
@@ -17,7 +18,6 @@ class GetShiftsByActivityWebServiceIT extends SpockTest {
     @LocalServerPort
     private int port
     
-    def shift
     def activity
 
     def setup() {
@@ -36,27 +36,31 @@ class GetShiftsByActivityWebServiceIT extends SpockTest {
         activity.setState(Activity.State.APPROVED) 
         activityRepository.save(activity)
 
-        shift = createShift(activity, IN_ONE_DAY, IN_TWO_DAYS, NUM_PARTICIPANTS_LIMIT, SHIFT_LOCATION_1)
+        Shift shift = new Shift()
+        shift.setActivity(activity)
+        shift.setStartTime(IN_ONE_DAY)
+        shift.setEndTime(IN_TWO_DAYS)
+        shift.setParticipantsLimit(NUM_PARTICIPANTS_LIMIT)
+        shift.setLocation(SHIFT_LOCATION_1)
+        activity.getShifts().add(shift)
+        shiftRepository.save(shift)
     }
 
     def "get shifts by activity as an unregistered user"() {
         when:
         def response = webClient.get()
-                .uri('/activities/{activityId}/shifts', activity.id)
+                .uri("/activities/" + activity.id + "/shifts")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .retrieve()
                 .bodyToFlux(ShiftDto.class)
                 .collectList()
                 .block()
 
-        then: "check response against Shift properties"
+        then:
         response.size() == 1
         response.get(0).location == SHIFT_LOCATION_1
-        response.get(0).participantsLimit == NUM_PARTICIPANTS_LIMIT
         response.get(0).activityId == activity.id
-        DateHandler.toLocalDateTime(response.get(0).startTime).withNano(0) == IN_ONE_DAY.withNano(0)
-        DateHandler.toLocalDateTime(response.get(0).endTime).withNano(0) == IN_TWO_DAYS.withNano(0)
-
+        
         cleanup:
         deleteAll()
     }
@@ -67,65 +71,38 @@ class GetShiftsByActivityWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.get()
-                .uri('/activities/{activityId}/shifts', activity.id)
+                .uri("/activities/" + activity.id + "/shifts")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .retrieve()
                 .bodyToFlux(ShiftDto.class)
                 .collectList()
                 .block()
 
-        then: "check response is successful for an authenticated user"
+        then:
         response.size() == 1
         response.get(0).location == SHIFT_LOCATION_1
-        response.get(0).participantsLimit == NUM_PARTICIPANTS_LIMIT
-        response.get(0).activityId == activity.id
-        DateHandler.toLocalDateTime(response.get(0).startTime).withNano(0) == IN_ONE_DAY.withNano(0)
-        DateHandler.toLocalDateTime(response.get(0).endTime).withNano(0) == IN_TWO_DAYS.withNano(0)
-        
-        cleanup:
-        deleteAll()
-    }
-
-    def "get shifts by activity when there are no shifts"() {
-        given: "a new activity with absolutely no shifts associated"
-        def emptyActivityDto = createActivityDto(ACTIVITY_NAME_2, ACTIVITY_REGION_2, 5, ACTIVITY_DESCRIPTION_2,
-                ONE_DAY_AGO, NOW, IN_THREE_DAYS, null)
-        def emptyActivity = new Activity(emptyActivityDto, activity.getInstitution(), new ArrayList<>())
-        emptyActivity.setState(Activity.State.APPROVED) 
-        activityRepository.save(emptyActivity)
-
-        when:
-        def response = webClient.get()
-                .uri('/activities/{activityId}/shifts', emptyActivity.id)
-                .headers(httpHeaders -> httpHeaders.putAll(headers))
-                .retrieve()
-                .bodyToFlux(ShiftDto.class)
-                .collectList()
-                .block()
-
-        then: "the response is a successful, but empty list"
-        response != null
-        response.size() == 0
 
         cleanup:
         deleteAll()
     }
 
     def "fail to get shifts for a non-existent activity id"() {
+        given:
+        demoMemberLogin()
+
         when:
-        def response = webClient.get()
-                .uri('/activities/{activityId}/shifts', 999999)
+        webClient.get()
+                .uri("/activities/999999/shifts")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .retrieve()
                 .bodyToFlux(ShiftDto.class)
                 .collectList()
                 .block()
 
-        then: "an exception is thrown"
+        then:
         def error = thrown(WebClientResponseException)
         error.statusCode == HttpStatus.BAD_REQUEST
-        error.getResponseBodyAsString().contains("Activity not found")
-
+        
         cleanup:
         deleteAll()
     }

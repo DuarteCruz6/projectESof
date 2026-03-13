@@ -29,12 +29,6 @@ public class ParticipationController {
         return participationService.getVolunteerParticipations(userId);
     }
 
-    @PostMapping("/activities/{activityId}/participations")
-    @PreAuthorize("(hasRole('ROLE_MEMBER') and hasPermission(#activityId, 'ACTIVITY.MEMBER'))")
-    public ParticipationDto createParticipation(@PathVariable Integer activityId, @Valid @RequestBody ParticipationDto participationDto) {
-        return participationService.createParticipation(activityId, participationDto);
-    }
-
     @PutMapping("/participations/{participationId}/volunteer")
     @PreAuthorize("(hasRole('ROLE_VOLUNTEER') and hasPermission(#participationId, 'PARTICIPATION.VOLUNTEER'))")
     public ParticipationDto volunteerRating(@PathVariable Integer participationId,@Valid @RequestBody ParticipationDto participationDto) {
@@ -52,5 +46,10 @@ public class ParticipationController {
     public ParticipationDto deleteParticipation(@PathVariable Integer participationId) {
         return participationService.deleteParticipation(participationId);
     }
-
+    
+    @PostMapping("/activities/{activityId}/shifts/{shiftId}/participations")
+    @PreAuthorize("(hasRole('ROLE_MEMBER') and hasPermission(#activityId, 'ACTIVITY.MEMBER'))")
+    public ParticipationDto createParticipation(@PathVariable Integer activityId, @PathVariable Integer shiftId, @Valid @RequestBody ParticipationDto participationDto) {
+        return participationService.createParticipation(activityId, shiftId, participationDto);
+    }
 }
