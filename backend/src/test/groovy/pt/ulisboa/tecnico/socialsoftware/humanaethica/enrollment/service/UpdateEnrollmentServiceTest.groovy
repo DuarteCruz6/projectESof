@@ -44,7 +44,7 @@ class UpdateEnrollmentServiceTest extends SpockTest {
         and: "an enrollment manually created to pass the new invariants"
         def dto = new EnrollmentDto()
         dto.setMotivation(ENROLLMENT_MOTIVATION_1)
-        enrollment = new Enrollment(activity, volunteer, List.of(shift), dto)
+        enrollment = new Enrollment(volunteer, List.of(shift), dto)
         enrollmentRepository.save(enrollment)
     }
 
@@ -65,7 +65,7 @@ class UpdateEnrollmentServiceTest extends SpockTest {
         def storedEnrollment = enrollmentRepository.findAll().get(0)
         storedEnrollment.motivation == ENROLLMENT_MOTIVATION_2
         storedEnrollment.enrollmentDateTime.isBefore(LocalDateTime.now())
-        storedEnrollment.activity.id == activity.id
+        storedEnrollment.getActivity().id == activity.id
         storedEnrollment.volunteer.id == volunteer.id
     }    
 

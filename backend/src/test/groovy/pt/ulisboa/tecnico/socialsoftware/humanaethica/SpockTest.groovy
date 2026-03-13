@@ -267,7 +267,7 @@ class SpockTest extends Specification {
     def createEnrollment(activity, volunteer, motivation, shifts) {
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.setMotivation(motivation)
-        def enrollment = new Enrollment(activity, volunteer, shifts, enrollmentDto)
+        def enrollment = new Enrollment(volunteer, shifts, enrollmentDto)
         enrollmentRepository.save(enrollment)
         return enrollment
     }
@@ -360,10 +360,16 @@ class SpockTest extends Specification {
     }
 
     def mockShift(activity) {
+        return mockShiftWithEnrollments(activity, [])
+    }
+
+    def mockShiftWithEnrollments(activity, enrollments) {
         def shift = Mock(Shift)
         shift.getActivity() >> activity
         shift.addEnrollment(_ as Enrollment) >> {}
         shift.removeEnrollment(_ as Enrollment) >> {}
+        shift.getEnrollments() >> enrollments
+        shift.getParticipations() >> []
         return shift
     }
 

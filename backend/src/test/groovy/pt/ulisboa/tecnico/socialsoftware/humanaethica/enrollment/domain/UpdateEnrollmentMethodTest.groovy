@@ -48,7 +48,7 @@ class UpdateEnrollmentMethodTest extends SpockTest {
 
         and: "enrollment"
         def shift = mockShift(activity)
-        enrollment = new Enrollment(activity, volunteer, [shift], enrollmentDtoOne)
+        enrollment = new Enrollment(volunteer, [shift], enrollmentDtoOne)
         enrollmentDtoEdit = new EnrollmentDto()
     }
 
@@ -56,14 +56,15 @@ class UpdateEnrollmentMethodTest extends SpockTest {
     def "update enrollment"() {
         given:
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        def shift2 = mockShift(activity)
 
         when:
-        enrollment.update([mockShift(activity)], enrollmentDtoEdit)
+        enrollment.update([shift2], enrollmentDtoEdit)
 
         then: "checks results"
         enrollment.getMotivation() == ENROLLMENT_MOTIVATION_2
         enrollment.enrollmentDateTime.isBefore(LocalDateTime.now())
-        enrollment.activity == activity
+        enrollment.getActivity() == activity
         enrollment.volunteer == volunteer
         
     }
@@ -72,9 +73,10 @@ class UpdateEnrollmentMethodTest extends SpockTest {
     def "edit enrollment and violate motivation is required invariant: motivation=#motivation"() {
       given:
       enrollmentDtoEdit.motivation = motivation
+      def shift2 = mockShift(activity)
 
       when:
-      enrollment.update([mockShift(activity)], enrollmentDtoEdit)
+      enrollment.update([shift2], enrollmentDtoEdit)
 
       then:
       def error = thrown(HEException)
@@ -122,12 +124,13 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         def enrollmentDtoTwo = new EnrollmentDto()
         enrollmentDtoTwo.motivation = ENROLLMENT_MOTIVATION_1
         def shift = mockShift(activity2)
-        enrollmentTwo = new Enrollment(activity2, volunteer, [shift], enrollmentDtoTwo)
+        enrollmentTwo = new Enrollment(volunteer, [shift], enrollmentDtoTwo)
         activity2.setApplicationDeadline(ONE_DAY_AGO)
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        def shift2 = mockShift(activity2)
 
         when:
-        enrollmentTwo.update([mockShift(activity2)], enrollmentDtoEdit)
+        enrollmentTwo.update([shift2], enrollmentDtoEdit)
 
         then:
         def error = thrown(HEException)

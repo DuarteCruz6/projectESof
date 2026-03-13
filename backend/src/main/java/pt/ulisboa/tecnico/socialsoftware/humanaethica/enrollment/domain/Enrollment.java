@@ -22,8 +22,6 @@ public class Enrollment {
     private String motivation;
     private LocalDateTime enrollmentDateTime;
     @ManyToOne
-    private Activity activity;
-    @ManyToOne
     private Volunteer volunteer;
 
     @ManyToMany
@@ -31,8 +29,7 @@ public class Enrollment {
 
     public Enrollment() {}
 
-    public Enrollment(Activity activity, Volunteer volunteer, List<Shift> shifts, EnrollmentDto enrollmentDto) {
-        setActivity(activity);
+    public Enrollment(Volunteer volunteer, List<Shift> shifts, EnrollmentDto enrollmentDto) {
         setVolunteer(volunteer);
         setMotivation(enrollmentDto.getMotivation());
         setEnrollmentDateTime(LocalDateTime.now());
@@ -65,7 +62,6 @@ public class Enrollment {
 
     public void delete(){
         volunteer.removeEnrollment(this);
-        activity.removeEnrollment(this);
 
         editOrDeleteEnrollmentBeforeDeadline();
         verifyInvariants();
@@ -100,12 +96,7 @@ public class Enrollment {
     }
 
     public Activity getActivity() {
-        return activity;
-    }
-
-    public void setActivity(Activity activity) {
-        this.activity = activity;
-        this.activity.addEnrollment(this);
+        return this.shifts.get(0).getActivity();
     }
 
     public Volunteer getVolunteer() {
@@ -132,10 +123,10 @@ public class Enrollment {
     }
 
     private void verifyInvariants() {
+        shiftsAreRequired();
         motivationIsRequired();
         enrollOnce();
         enrollBeforeDeadline();
-        shiftsAreRequired();
         shiftsBelongToSameActivity();
         shiftsDoNotOverlap();
     }
@@ -147,20 +138,23 @@ public class Enrollment {
     }
 
     private void enrollOnce() {
-        if (this.activity.getEnrollments().stream()
-                .anyMatch(enrollment -> enrollment != this && enrollment.getVolunteer() == this.volunteer)) {
+        if (this.shifts.stream().anyMatch(shift -> shift.getEnrollments().stream()
+                .anyMatch(enrollment -> enrollment != this && enrollment.getVolunteer() == this.volunteer))) {
             throw new HEException(ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED);
         }
     }
 
     private void enrollBeforeDeadline() {
-        if (this.enrollmentDateTime.isAfter(this.activity.getApplicationDeadline())) {
+        Activity targetActivity = this.shifts.get(0).getActivity();
+        if (this.enrollmentDateTime.isAfter(targetActivity.getApplicationDeadline())) {
             throw new HEException(ENROLLMENT_AFTER_DEADLINE);
         }
     }
 
     private void editOrDeleteEnrollmentBeforeDeadline() {
-        if (LocalDateTime.now().isAfter(this.activity.getApplicationDeadline())) {
+        if (this.shifts.isEmpty()) return;
+        Activity targetActivity = this.shifts.get(0).getActivity();
+        if (LocalDateTime.now().isAfter(targetActivity.getApplicationDeadline())) {
             throw new HEException(ENROLLMENT_AFTER_DEADLINE);
         }
     }
