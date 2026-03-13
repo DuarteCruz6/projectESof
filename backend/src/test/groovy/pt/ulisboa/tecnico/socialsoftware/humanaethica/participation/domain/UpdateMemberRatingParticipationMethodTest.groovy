@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
@@ -19,6 +20,8 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
     Activity activity = Mock()
     Volunteer volunteer = Mock()
     Participation otherParticipation = Mock()
+    Shift shift = Mock()
+    
     def participation
     def participationDto
     def participationDtoUpdated
@@ -35,7 +38,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         participationDto = new ParticipationDto()
         participationDto.memberRating = 4
         participationDto.memberReview = VOLUNTEER_REVIEW
-        participation = new Participation(activity, volunteer, participationDto)
+        participation = new Participation(activity, volunteer, shift, participationDto)
 
 
         participationDtoUpdated = new ParticipationDto()

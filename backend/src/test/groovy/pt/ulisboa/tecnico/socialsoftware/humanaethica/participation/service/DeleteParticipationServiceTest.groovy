@@ -5,6 +5,8 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
@@ -23,6 +25,7 @@ class DeleteParticipationServiceTest extends SpockTest {
     def participation
     def firstParticipation
     def volunteer
+    def shift
     def secondParticipation
 
     def setup() {
@@ -32,14 +35,17 @@ class DeleteParticipationServiceTest extends SpockTest {
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
         volunteer = createVolunteer(USER_1_NAME, USER_1_PASSWORD, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-
+        
+        def shiftDto = createShiftDto(ONE_DAY_AGO, NOW, 3, SHIFT_LOCATION_1, activity)
+        def createdShiftDto = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftRepository.findById(createdShiftDto.id).get()
 
         def participationDto = new ParticipationDto()
         participationDto.volunteerRating = 5
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
-        participation = createParticipation(activity, volunteer, participationDto)
+        participation = createParticipation(activity, volunteer, shift, participationDto)
 
     }
 
@@ -62,7 +68,7 @@ class DeleteParticipationServiceTest extends SpockTest {
         participationDto2.volunteerRating = 2
         participationDto2.volunteerReview = VOLUNTEER_REVIEW
         participationDto2.volunteerId = volunteer2.id
-        createParticipation(activity, volunteer2, participationDto2 )
+        createParticipation(activity, volunteer2, shift, participationDto2 )
         firstParticipation = participationRepository.findAll().get(0)
         secondParticipation = participationRepository.findAll().get(1)
 
@@ -96,7 +102,7 @@ class DeleteParticipationServiceTest extends SpockTest {
         participationDto2.volunteerRating = 2
         participationDto2.volunteerReview = VOLUNTEER_REVIEW
         participationDto2.volunteerId = volunteer2.id
-        createParticipation(activity, volunteer2, participationDto2 )
+        createParticipation(activity, volunteer2, shift, participationDto2 )
         firstParticipation = participationRepository.findAll().get(0)
         secondParticipation = participationRepository.findAll().get(1)
 

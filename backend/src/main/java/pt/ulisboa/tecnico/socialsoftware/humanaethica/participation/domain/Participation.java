@@ -6,6 +6,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.ParticipationService;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 
 import java.time.LocalDateTime;
 
@@ -29,21 +30,35 @@ public class Participation {
     private Activity activity;
     @ManyToOne
     private Volunteer volunteer;
+    @ManyToOne
+    private Shift shift;
 
     public Participation() {}
 
-    public Participation(Activity activity, Volunteer volunteer, ParticipationDto participationDto) {
+    public Participation(Activity activity, Volunteer volunteer, Shift shift, ParticipationDto participationDto){
         setActivity(activity);
         setVolunteer(volunteer);
+        setShift(shift);
         setAcceptanceDate(LocalDateTime.now());
         setMemberRating(participationDto.getMemberRating());
         setMemberReview(participationDto.getMemberReview());
         setVolunteerRating(participationDto.getVolunteerRating());
         setVolunteerReview(participationDto.getVolunteerReview());
-
-
-
         verifyInvariants();
+    }
+    
+    public void setShift(Shift shift) {
+        this.shift = shift;
+    }
+    
+    public Shift getShift() {
+        return shift;
+    }
+    
+    public void shiftNotNull() {
+        if (shift == null) {
+            throw new HEException(PARTICIPATION_SHIFT_NULL);
+        }
     }
 
     public void memberRating(ParticipationDto participationDto){
@@ -131,6 +146,7 @@ public class Participation {
     }
 
     private void verifyInvariants() {
+        shiftNotNull();
         participateOnce();
         numberOfParticipantsLessOrEqualLimit();
         acceptanceAfterDeadline();

@@ -1,9 +1,12 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto;
 
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class ShiftDto {
 
@@ -13,6 +16,7 @@ public class ShiftDto {
     private Integer participantsLimit;
     private String location;
     private Integer activityId;
+    private List<ParticipationDto> participations = new ArrayList<>();
     private List<Integer> enrollmentIds;
 
     public ShiftDto() {}
@@ -24,6 +28,9 @@ public class ShiftDto {
         this.participantsLimit = shift.getParticipantsLimit();
         this.location = shift.getLocation();
         this.activityId = shift.getActivity().getId();
+        this.participations = shift.getParticipations().stream()
+                    .map(p -> new ParticipationDto(p, p.getVolunteer().getRole())) 
+                    .collect(Collectors.toList());
         this.enrollmentIds = shift.getEnrollments().stream()
                 .map(enrollment -> enrollment.getId())
                 .toList();
@@ -77,6 +84,22 @@ public class ShiftDto {
         this.activityId = activityId;
     }
 
+    public List<ParticipationDto> getParticipations() {
+        return participations;
+    }
+
+    public void setParticipations(List<ParticipationDto> participations) {
+        this.participations = participations;
+    }
+    
+    public void addParticipation(ParticipationDto participation) {
+        this.participations.add(participation);
+    }
+    
+    public void removeParticipation(ParticipationDto participation) {
+        this.participations.remove(participation);
+    }
+    
     public List<Integer> getEnrollmentIds() {
         return enrollmentIds;
     }

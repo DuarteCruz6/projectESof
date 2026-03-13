@@ -9,6 +9,10 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.repository.ActivityRepository;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.ParticipationRepository;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User;
+
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 
 import java.util.Comparator;
@@ -48,4 +52,19 @@ public class ShiftService {
                 .map(shift -> new ShiftDto(shift))
                 .toList();
     }
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<ParticipationDto> getParticipations(Integer shiftId) {
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
+                
+        return shift.getParticipations().stream()
+                .map(participation -> {
+                    User.Role role = (participation.getVolunteer() != null) ? 
+                                     participation.getVolunteer().getRole() : 
+                                     User.Role.VOLUNTEER;
+                    return new ParticipationDto(participation, role);
+                })
+                .toList();
+    }   
 }

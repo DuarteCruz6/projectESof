@@ -14,6 +14,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Member;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.repository.UserRepository;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository;
 
 import java.util.Comparator;
 import java.util.List;
@@ -24,6 +26,8 @@ import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMes
 public class ParticipationService {
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private ShiftRepository shiftRepository;
     @Autowired
     private ActivityRepository activityRepository;
     @Autowired
@@ -39,7 +43,7 @@ public class ParticipationService {
                 .map(participation -> new ParticipationDto(participation, User.Role.MEMBER))
                 .toList();
     }
-
+    
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<ParticipationDto> getVolunteerParticipations(Integer userId) {
         if (userId == null) throw new HEException(USER_NOT_FOUND);
@@ -70,25 +74,6 @@ public class ParticipationService {
     }
 
 
-
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ParticipationDto createParticipation(Integer activityId, ParticipationDto participationDto) {
-        if (participationDto == null) throw  new HEException(PARTICIPATION_REQUIRES_INFORMATION);
-
-        if (participationDto.getVolunteerId() == null) throw new HEException(USER_NOT_FOUND);
-        Volunteer volunteer = (Volunteer) userRepository.findById(participationDto.getVolunteerId()).orElseThrow(() -> new HEException(USER_NOT_FOUND, participationDto.getVolunteerId()));
-
-        if (activityId == null) throw  new HEException(ACTIVITY_NOT_FOUND);
-        Activity activity = activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
-
-
-        Participation participation = new Participation(activity, volunteer, participationDto);
-        participationRepository.save(participation);
-
-        return new ParticipationDto(participation, User.Role.MEMBER);
-    }
-
-
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ParticipationDto deleteParticipation(Integer participationId) {
         if (participationId == null) throw new HEException(PARTICIPATION_NOT_FOUND);
@@ -99,4 +84,24 @@ public class ParticipationService {
         participationRepository.delete(participation);
         return new ParticipationDto(participation,  User.Role.VOLUNTEER);
     }
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ParticipationDto createParticipation(Integer activityId, Integer shiftId, ParticipationDto participationDto) {
+        if (participationDto == null) throw new HEException(PARTICIPATION_REQUIRES_INFORMATION);
+        
+        if (participationDto.getVolunteerId() == null) throw new HEException(USER_NOT_FOUND);
+        Volunteer volunteer = (Volunteer) userRepository.findById(participationDto.getVolunteerId()).orElseThrow(() -> new HEException(USER_NOT_FOUND, participationDto.getVolunteerId()));
+        
+        if (activityId == null) throw  new HEException(ACTIVITY_NOT_FOUND);
+        Activity activity = activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
+        
+        if (shiftId == null) throw new HEException(SHIFT_NOT_FOUND);
+        Shift shift = shiftRepository.findById(shiftId).orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
+        
+        Participation participation = new Participation(activity, volunteer, shift, participationDto);
+        participationRepository.save(participation);
+        
+        return new ParticipationDto(participation, User.Role.MEMBER); 
+    }
+    
 }

@@ -12,6 +12,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 
@@ -31,25 +33,33 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
 
         def institution = institutionService.getDemoInstitution()
 
-        def activityDto = createActivityDto(ACTIVITY_NAME_1,ACTIVITY_REGION_1,3,ACTIVITY_DESCRIPTION_1,
-                TWO_DAYS_AGO, ONE_DAY_AGO, NOW,null)
+        def activityDto = createActivityDto(ACTIVITY_NAME_1, ACTIVITY_REGION_1, 3, ACTIVITY_DESCRIPTION_1,
+                TWO_DAYS_AGO, ONE_DAY_AGO, NOW, null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
+        activity.setState(Activity.State.APPROVED)
         activityRepository.save(activity)
+
+        def shift = new Shift()
+        shift.setActivity(activity)
+        shift.setStartTime(TWO_DAYS_AGO)
+        shift.setEndTime(ONE_DAY_AGO)
+        shift.setParticipantsLimit(5)
+        shift.setLocation(SHIFT_LOCATION_1)
+        shiftRepository.save(shift)
 
         def volunteerOne = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         def volunteerTwo = createVolunteer(USER_2_NAME, USER_2_USERNAME, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
 
-        def participationDto1 = new ParticipationDto()
-        participationDto1.memberRating = 1
-        participationDto1.memberReview = MEMBER_REVIEW
-        def participationDto2 = new ParticipationDto()
-        participationDto2.memberRating = 2
-        participationDto2.memberReview = MEMBER_REVIEW
+        def participation1 = new Participation(activity, volunteerOne, shift, new ParticipationDto())
+        participation1.setMemberRating(1)
+        participation1.setMemberReview(MEMBER_REVIEW)
+        participationRepository.save(participation1)
 
-        and:
-        createParticipation(activity, volunteerOne, participationDto1)
-        createParticipation(activity, volunteerTwo, participationDto2)
+        def participation2 = new Participation(activity, volunteerTwo, shift, new ParticipationDto())
+        participation2.setMemberRating(2)
+        participation2.setMemberReview(MEMBER_REVIEW)
+        participationRepository.save(participation2)
     }
 
     def 'member gets two participations'() {

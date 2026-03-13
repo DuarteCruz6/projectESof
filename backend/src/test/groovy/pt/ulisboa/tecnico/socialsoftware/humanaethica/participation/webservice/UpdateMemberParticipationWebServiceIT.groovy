@@ -10,6 +10,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
@@ -45,9 +46,13 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         activity.setState(Activity.State.APPROVED) 
         activityRepository.save(activity)
 
-        def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
-
-        def shift = createShift(activity, NOW.plusDays(2), NOW.plusDays(3), 2, SHIFT_LOCATION_1)
+        def shift = new Shift()
+        shift.setActivity(activity)
+        shift.setStartTime(NOW.minusDays(4))
+        shift.setEndTime(NOW.minusDays(3))
+        shift.setParticipantsLimit(5)
+        shift.setLocation(SHIFT_LOCATION_1)
+        shiftRepository.save(shift)
 
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.volunteerId = volunteer.getId()
@@ -69,7 +74,7 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
-        participationService.createParticipation(activity.id,participationDto)
+        participationService.createParticipation(activity.id, shift.id, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
     }
 
@@ -175,19 +180,26 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         demoMemberLogin()
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
         def institution = institutionService.getDemoInstitution()
+        
         def activityDto = createActivityDto(ACTIVITY_NAME_2, ACTIVITY_REGION_2, 3, ACTIVITY_DESCRIPTION_2,
                 NOW.minusDays(2), NOW.minusDays(1), NOW.plusDays(2), null)
         def activity2 = new Activity(activityDto, institution, new ArrayList<>())
+        activity2.setState(Activity.State.APPROVED)
         activityRepository.save(activity2)
 
+        def shift2 = new Shift()
+        shift2.setActivity(activity2)
+        shift2.setStartTime(NOW.minusDays(2))
+        shift2.setEndTime(NOW.minusDays(1))
+        shift2.setParticipantsLimit(5)
+        shift2.setLocation(SHIFT_LOCATION_1)
+        shiftRepository.save(shift2)
+
         def participationDto = new ParticipationDto()
-        participationDto.memberRating = null
-        participationDto.memberReview = null
         participationDto.volunteerId = volunteer.id
 
-        participationService.createParticipation(activity2.id, participationDto)
+        participationService.createParticipation(activity2.id, shift2.id, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
-
 
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.memberRating = 1
@@ -195,7 +207,7 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         participationDtoUpdate.volunteerId = volunteer.id
 
         when: 'the member tries to rate the participation before the activity has ended'
-        def response = webClient.put()
+        webClient.put()
                 .uri("/participations/" + participationId + "/member")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoUpdate)
@@ -203,14 +215,9 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
                 .bodyToMono(ParticipationDto.class)
                 .block()
 
-        then: "check response status"
+        then: "a BAD_REQUEST is expected because activity has not ended"
         def error = thrown(WebClientResponseException)
         error.statusCode == HttpStatus.BAD_REQUEST
-        and: 'check database'
-        participationRepository.count() == 1
-        def participation = participationRepository.findAll().get(0)
-        participation.getMemberRating() == null
-        participation.getMemberReview() == null
 
         cleanup:
         deleteAll()

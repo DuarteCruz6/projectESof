@@ -5,8 +5,11 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import spock.lang.Unroll
@@ -328,6 +331,89 @@ class CreateShiftMethodTest extends SpockTest {
         noExceptionThrown() 
         newShift.getParticipantsLimit() == 1
         realActivity.getShifts().size() == 2
+    }
+    
+    def "manage shift participations"() {
+        given: "a shift and a mock participation"
+        def shift = new Shift()
+        def participation = Mock(Participation)
+
+        when: "adding a participation"
+        shift.addParticipation(participation)
+
+        then: "it is present in the list (covers addParticipation and getParticipations)"
+        shift.getParticipations().size() == 1
+        shift.getParticipations().contains(participation)
+
+        when: "setting a new list of participations"
+        def newList = new ArrayList<Participation>()
+        def anotherParticipation = Mock(Participation)
+        newList.add(anotherParticipation)
+        shift.setParticipations(newList)
+
+        then: "the list is updated (covers setParticipations)"
+        shift.getParticipations().size() == 1
+        shift.getParticipations().get(0) == anotherParticipation
+
+        when: "removing the participation"
+        shift.removeParticipation(anotherParticipation)
+
+        then: "the list is empty (covers removeParticipation)"
+        shift.getParticipations().isEmpty()
+    }
+    
+    def "violate participation is required"() {
+        given: "a shift where we manually force the participations list to null"
+        activity.getState() >> Activity.State.APPROVED
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+            
+        and: "we use a custom Shift that nullifies the list before invariants check"
+        def shift = new Shift()
+        shift.@participations = null
+        
+        when: "manually invoking the private verifyInvariants method"
+        shift.verifyInvariants()
+    
+        then: "the SHIFT_PARTICIPATION_INVALID error is thrown"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPATION_INVALID
+    }
+    
+    def "should map participations and extract volunteer roles in constructor"() {
+        given: "an activity mock"
+        def mockActivity = Mock(Activity)
+        mockActivity.getId() >> 100
+
+        and: "a volunteer with a specific role"
+        def mockRole = User.Role.VOLUNTEER
+        def volunteer = Mock(Volunteer)
+        volunteer.getRole() >> mockRole
+    
+        and: "a shift mock"
+        def shift = Mock(Shift)
+        shift.getStartTime() >> IN_ONE_DAY
+        shift.getEndTime() >> IN_TWO_DAYS
+        shift.getActivity() >> mockActivity
+        shift.getEnrollments() >> []
+
+        and: "a participation linked to volunteer, shift, and activity"
+        def participation = Mock(Participation)
+        participation.getVolunteer() >> volunteer
+        participation.getShift() >> shift
+        participation.getActivity() >> mockActivity
+    
+        and: "the shift now contains the participation"
+        shift.getParticipations() >> [participation]
+    
+        when: "the ShiftDto is created"
+        def shiftDto = new ShiftDto(shift)
+    
+        then: "the map logic correctly transformed the participation"
+        shiftDto.getParticipations().size() == 1
+        
+        and: "the DTO is not null"
+        shiftDto.getParticipations()[0] != null
     }
 
     @TestConfiguration

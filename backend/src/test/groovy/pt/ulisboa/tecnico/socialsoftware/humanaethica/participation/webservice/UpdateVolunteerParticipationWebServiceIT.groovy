@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
@@ -28,7 +29,7 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
 
     def setup() {
         deleteAll()
-
+    
         webClient = WebClient.create("http://localhost:" + port)
         headers = new HttpHeaders()
         headers.setContentType(MediaType.APPLICATION_JSON)
@@ -36,14 +37,22 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         member = authUserService.loginDemoMemberAuth().getUser()
         volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
-
         def institution = institutionService.getDemoInstitution()
 
         def activityDto = createActivityDto(ACTIVITY_NAME_1, ACTIVITY_REGION_1, 3, ACTIVITY_DESCRIPTION_1,
                 NOW.plusDays(1), NOW.plusDays(2), NOW.plusDays(3), null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
+        activity.setState(Activity.State.APPROVED)
         activityRepository.save(activity)
+
+        def shift = new Shift()
+        shift.setActivity(activity)
+        shift.setStartTime(NOW.minusDays(4))
+        shift.setEndTime(NOW.minusDays(3))
+        shift.setParticipantsLimit(5)
+        shift.setLocation(SHIFT_LOCATION_1)
+        shiftRepository.save(shift)
 
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
@@ -59,7 +68,7 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
-        participationService.createParticipation(activity.id,participationDto)
+        participationService.createParticipation(activity.id, shift.id, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
     }
 

@@ -140,6 +140,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
         shift.getLocation() >> "location with enough length"
         shift.getActivity() >> activity
         shift.getEnrollments() >> []
+        shift.getParticipations() >> []
         and:
         enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
