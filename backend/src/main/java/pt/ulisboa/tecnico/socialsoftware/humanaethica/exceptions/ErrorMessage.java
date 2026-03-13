@@ -79,6 +79,7 @@ public enum ErrorMessage {
     SHIFT_INVALID_DATE("Date format for %s is invalid"),
     SHIFT_PARTICIPANTS_LIMIT_INVALID("Shift participants limit is missing"),
     SHIFT_PARTICIPANTS_LIMIT_MUST_BE_POSITIVE("Shift participants limit must be greater than 0"),
+    SHIFT_PARTICIPANTS_OVER_LIMIT("Shift participants limit exceeded"),
     SHIFTS_PARTICIPANTS_LIMIT_EXCEEDS_ACTIVITY_LIMIT("The total participants limit of all shifts cannot exceed the activity's participants limit"),
     SHIFT_START_AFTER_END("Shift start is after end"),
     SHIFT_START_BEFORE_ACTIVITY_START("Shift start is before activity start"),

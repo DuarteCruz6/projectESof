@@ -51,6 +51,9 @@ public class Shift {
     }
     
     public void addParticipation(Participation participation) {
+        if (this.participations.size() >= this.participantsLimit) {
+            throw new HEException(SHIFT_PARTICIPANTS_OVER_LIMIT);
+        }        
         participations.add(participation);
     }
 
@@ -59,6 +62,9 @@ public class Shift {
     }
     
     public void setParticipations(List<Participation> participations) {
+        if (participations.size() > this.participantsLimit) {
+            throw new HEException(SHIFT_PARTICIPANTS_OVER_LIMIT);
+        }
         this.participations = participations;
     }
     
@@ -133,10 +139,17 @@ public class Shift {
         locationIsRequired();
         locationTextValidSize();
         participantsLimitIsPositive();
+        participantsNotOverLimit();
         startBeforeEnd();
         startAfterActivityStart();
         endBeforeActivityEnd();
         totalParticipantsLimitDoesNotExceedActivityLimit();
+    }
+    
+    private void participantsNotOverLimit() {
+        if (this.participations.size() > this.participantsLimit) {
+            throw new HEException(SHIFT_PARTICIPANTS_OVER_LIMIT);
+        }
     }
     
     private void participationIsRequired() {

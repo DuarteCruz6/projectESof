@@ -337,6 +337,7 @@ class CreateShiftMethodTest extends SpockTest {
         given: "a shift and a mock participation"
         def shift = new Shift()
         def participation = Mock(Participation)
+        shift.setParticipantsLimit(3)
 
         when: "adding a participation"
         shift.addParticipation(participation)
@@ -415,7 +416,67 @@ class CreateShiftMethodTest extends SpockTest {
         and: "the DTO is not null"
         shiftDto.getParticipations()[0] != null
     }
+    
+    def "should throw exception when shift participants limit is exceeded"() {
+        given: "a real shift setup with a limit of 1"
+        def shift = new Shift()
+        shift.setParticipantsLimit(1)
+        
+        shift.setStartTime(IN_ONE_DAY)
+        shift.setEndTime(IN_TWO_DAYS)
 
+        and: "TWO mock participations to exceed the limit of 1"
+        def participation1 = Mock(Participation)
+        def participation2 = Mock(Participation)
+
+        when: "we attempt to add more participations than the limit allows"
+        shift.addParticipation(participation1)
+        shift.addParticipation(participation2) 
+
+        then: "the domain entity throws the expected exception"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_OVER_LIMIT
+    }
+    
+    def "violate participants limit in private participantsNotOverLimit method"() {
+        given: "a shift with a limit of 1"
+        def shift = new Shift()
+        shift.setParticipantsLimit(1)
+    
+        and: "we bypass normal setters to force 2 participations into the internal list"
+        def p1 = Mock(Participation)
+        def p2 = Mock(Participation)
+        shift.@participations = [p1, p2]
+    
+        when: "the private invariant method is called"
+        shift.participantsNotOverLimit()
+    
+        then: "the exception is thrown"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_OVER_LIMIT
+    }
+    
+    def "violate participants limit when setting participations list directly"() {
+        given: "a shift with a limit of 1"
+        def shift = new Shift()
+        shift.setParticipantsLimit(1)
+
+        and: "a list containing 2 participations"
+        def p1 = Mock(Participation)
+        def p2 = Mock(Participation)
+        def participationList = [p1, p2]
+
+        when: "attempting to set the participations list"
+        shift.setParticipations(participationList)
+
+        then: "the exception is thrown before the list is saved"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_OVER_LIMIT
+        
+        and: "the internal list remains empty (or null) because it failed"
+        shift.getParticipations() == null || shift.getParticipations().isEmpty()
+    }
+    
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
 }
