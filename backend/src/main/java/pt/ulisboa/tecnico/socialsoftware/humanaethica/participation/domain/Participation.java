@@ -39,18 +39,15 @@ public class Participation {
     private String memberReview;
 
     @ManyToOne
-    private Volunteer volunteer;
-    @ManyToOne
     private Shift shift;
     @OneToOne(optional = false)
     private Enrollment enrollment;
 
     public Participation() {}
 
-    public Participation(Volunteer volunteer, Enrollment enrollment, Shift shift, ParticipationDto participationDto){
+    public Participation(Enrollment enrollment, Shift shift, ParticipationDto participationDto){
         setShift(shift);
         setEnrollment(enrollment);
-        setVolunteer(volunteer);
         setAcceptanceDate(LocalDateTime.now());
         setMemberRating(participationDto.getMemberRating());
         setMemberReview(participationDto.getMemberReview());
@@ -103,9 +100,6 @@ public class Participation {
     }
 
     public void delete(){
-        if (volunteer != null) {
-            volunteer.deleteParticipation(this);
-        }
         if (shift != null) {
             shift.removeParticipation(this);
         }
@@ -168,12 +162,7 @@ public class Participation {
     }
 
     public Volunteer getVolunteer() {
-        return volunteer;
-    }
-
-    public void setVolunteer(Volunteer volunteer) {
-        this.volunteer = volunteer;
-        this.volunteer.addParticipation(this);
+        return enrollment.getVolunteer();
     }
 
     private void verifyInvariants() {
@@ -200,7 +189,7 @@ public class Participation {
         }
     
         boolean alreadyParticipating = this.shift.getParticipations().stream()
-                .anyMatch(p -> p != this && p.getVolunteer() == this.volunteer);
+                .anyMatch(p -> p != this && p.getVolunteer() == this.getVolunteer());
     
         if (alreadyParticipating) {
             throw new HEException(PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING);

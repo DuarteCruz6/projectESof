@@ -85,12 +85,11 @@ class CreateParticipationServiceTest extends SpockTest {
     }
 
     @Unroll
-    def 'invalid arguments: volunteerId=#volunteerId | enrollmentId=#enrollmentId | shiftValue=#shiftValue'() {
+    def 'invalid arguments: enrollmentId=#enrollmentId | shiftValue=#shiftValue'() {
         given:
         def participationDto = new ParticipationDto()
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
-        participationDto.volunteerId = getVolunteerId(volunteerId)
 
         when:
         participationService.createParticipation(getShiftId(shiftValue), getEnrollmentId(enrollmentId), getParticipationDto(participationValue, participationDto))
@@ -102,14 +101,12 @@ class CreateParticipationServiceTest extends SpockTest {
         participationRepository.findAll().size() == 0
 
         where:
-        volunteerId | enrollmentId | shiftValue | participationValue || errorMessage
-        null        | EXIST        | EXIST      | EXIST              || ErrorMessage.USER_NOT_FOUND
-        NO_EXIST    | EXIST        | EXIST      | EXIST              || ErrorMessage.USER_NOT_FOUND
-        EXIST       | null         | EXIST      | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
-        EXIST       | NO_EXIST     | EXIST      | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
-        EXIST       | EXIST        | null       | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
-        EXIST       | EXIST        | NO_EXIST   | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
-        EXIST       | EXIST        | EXIST      | null               || ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION
+        enrollmentId | shiftValue | participationValue || errorMessage
+        null         | EXIST      | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
+        NO_EXIST     | EXIST      | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
+        EXIST        | null       | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
+        EXIST        | NO_EXIST   | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
+        EXIST        | EXIST      | null               || ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION
     }
     
     def 'create participation and violate shift belongs to activity invariant'() {
@@ -195,12 +192,6 @@ class CreateParticipationServiceTest extends SpockTest {
     def getShiftId(id) {
         if (id == EXIST) return shift.id
         if (id == NO_EXIST) return 999
-        return null
-    }
-
-    def getVolunteerId(volunteerId) {
-        if (volunteerId == EXIST) return volunteer.id
-        if (volunteerId == NO_EXIST) return 999
         return null
     }
 

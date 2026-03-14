@@ -61,26 +61,30 @@ class DeleteParticipationMethodTest extends SpockTest {
 
         shift.getActivity() >> activity
         shift.getParticipations() >> []
+        enrollment.getVolunteer() >> volunteer
         enrollment.getShifts() >> [shift]
         
         and: "a participation is created"
-        participation = new Participation(volunteer, enrollment, shift, participationDto)
+        participation = new Participation(enrollment, shift, participationDto)
     }
 
     def "delete participation"() {
         when: "a participation is deleted"
         participation.delete()
 
-        then: "volunteer no longer has the participation"
-        volunteer.getParticipations().isEmpty()
-        and: "shift is notified"
+        then: "shift is notified"
         1 * shift.removeParticipation(participation)
+        and: "enrollment's participation reference is cleared"
+        1 * enrollment.setParticipation(null)
     }
 
     def "delete one of multiple participations in activity"() {
-        given: "another volunteer and participation for the same shift"
+        given: "another volunteer with their own enrollment mock"
         def otherVolunteer = createVolunteer(USER_2_NAME, USER_2_PASSWORD, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-        otherParticipation = new Participation(otherVolunteer, enrollment, shift, participationDto)
+        def otherEnrollment = Mock(Enrollment)
+        otherEnrollment.getVolunteer() >> otherVolunteer
+        otherEnrollment.getShifts() >> [shift]
+        otherParticipation = new Participation(otherEnrollment, shift, participationDto)
 
         when: "one participation is deleted"
         participation.delete()
@@ -89,27 +93,28 @@ class DeleteParticipationMethodTest extends SpockTest {
         1 * shift.removeParticipation(participation)
         0 * shift.removeParticipation(otherParticipation)
         
-        and: "the volunteer who was deleted has no participations"
-        volunteer.getParticipations().isEmpty()
-        
-        and: "the other volunteer still has theirs"
-        otherVolunteer.getParticipations().size() == 1
+        and: "the deleted participation clears its enrollment reference"
+        1 * enrollment.setParticipation(null)
+        0 * otherEnrollment.setParticipation(null)
     }
 
     def "delete one of multiple participations in volunteer"() {
-        given: "another participation for the same volunteer"
-        otherParticipation = new Participation(volunteer, enrollment, shift, participationDto)
+        given: "another participation for the same volunteer with a separate enrollment mock"
+        def otherEnrollment = Mock(Enrollment)
+        otherEnrollment.getVolunteer() >> volunteer
+        otherEnrollment.getShifts() >> [shift]
+        otherParticipation = new Participation(otherEnrollment, shift, participationDto)
 
         when: "one participation is deleted"
         participation.delete()
 
-        then: "the other participation remains in the volunteer's list"
-        volunteer.getParticipations().size() == 1
-        volunteer.getParticipations().contains(otherParticipation)
-        
-        and: "shift removal was triggered only for the deleted one"
+        then: "shift removal was triggered only for the deleted one"
         1 * shift.removeParticipation(participation)
         0 * shift.removeParticipation(otherParticipation)
+        
+        and: "only the deleted participation's enrollment is cleared"
+        1 * enrollment.setParticipation(null)
+        0 * otherEnrollment.setParticipation(null)
     }
 
     @TestConfiguration

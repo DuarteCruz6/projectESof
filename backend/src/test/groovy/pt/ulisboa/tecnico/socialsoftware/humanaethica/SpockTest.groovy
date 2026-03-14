@@ -282,11 +282,11 @@ class SpockTest extends Specification {
     public static final String VOLUNTEER_REVIEW = "The activity was fun."
 
     def createParticipation(Volunteer volunteer, Enrollment enrollment, Shift shift, ParticipationDto participationDto) {
-        participationDto.volunteerId = volunteer.id
-        def participation = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, participationDto)
+        def participation = new Participation((Enrollment) enrollment, (Shift) shift, participationDto)
         participationRepository.save(participation)
         return participation
     }
+    
     @Autowired
     ParticipationService participationService
     @Autowired
