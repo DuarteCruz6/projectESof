@@ -19,6 +19,7 @@ import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMes
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_SHIFT_NULL;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ENROLLMENT_NULL;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_SHIFT_NOT_IN_ENROLLMENT;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
@@ -183,6 +184,13 @@ public class Participation {
         ratingAfterEnd();
         ratingBetweenOneAndFive();
         reviewSizeIsCorrect();
+        enrollmentContainsShiftOfParticipation();
+    }
+    
+    private void enrollmentContainsShiftOfParticipation() {
+        if (this.enrollment != null && !this.enrollment.getShifts().contains(this.shift)) {
+            throw new HEException(PARTICIPATION_SHIFT_NOT_IN_ENROLLMENT);
+        }
     }
 
     private void participateOnce() {

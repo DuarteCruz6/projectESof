@@ -42,6 +42,7 @@ class CreateParticipationMethodTest extends SpockTest {
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
+        enrollment.getShifts() >> [shift]
 
         when: "Constructor called with (volunteer, enrollment, shift, participationDto)"
         def result = new Participation(volunteer, enrollment, shift, participationDto)
@@ -685,6 +686,56 @@ class CreateParticipationMethodTest extends SpockTest {
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.PARTICIPATION_ACTIVITY_NOT_FOUND
+    }
+    
+    def "cannot create participation if enrollment does not contain the shift"() {
+        given: "a shift that is NOT in the enrollment"
+        def anotherShift = Mock(Shift)
+        enrollment.getShifts() >> [anotherShift] 
+        
+        and: "valid activity dates to pass previous invariants"
+        activity.getApplicationDeadline() >> TWO_DAYS_AGO
+        activity.getEndingDate() >> ONE_DAY_AGO
+        activity.getParticipantsNumberLimit() >> 3
+
+        when: "trying to create a participation with a shift not in the enrollment"
+        new Participation(volunteer, enrollment, shift, participationDto)
+
+        then: "a PARTICIPATION_SHIFT_NOT_IN_ENROLLMENT exception is thrown"
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_SHIFT_NOT_IN_ENROLLMENT
+    }
+
+    def "can create participation if enrollment contains the shift"() {
+        given: "the enrollment contains the shift"
+        enrollment.getShifts() >> [shift]
+        
+        and: "valid activity dates"
+        activity.getApplicationDeadline() >> TWO_DAYS_AGO
+        activity.getEndingDate() >> ONE_DAY_AGO
+        activity.getParticipantsNumberLimit() >> 3
+
+        when: "creating the participation"
+        def result = new Participation(volunteer, enrollment, shift, participationDto)
+
+        then: "no exception is thrown and the participation is created"
+        result != null
+        result.getShift() == shift
+        result.getEnrollment() == enrollment
+    }
+    
+    def "skip shift check if enrollment is null"() {
+        given: "an activity and valid dates"
+        activity.getApplicationDeadline() >> TWO_DAYS_AGO
+        activity.getEndingDate() >> ONE_DAY_AGO
+        activity.getParticipantsNumberLimit() >> 3
+
+        when: "creating a participation with a null enrollment"
+        def result = new Participation(volunteer, null, shift, participationDto)
+
+        then: "no exception is thrown (check is skipped)"
+        result != null
+        result.getEnrollment() == null
     }
 
     @TestConfiguration

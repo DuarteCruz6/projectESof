@@ -61,6 +61,7 @@ class DeleteParticipationMethodTest extends SpockTest {
 
         shift.getActivity() >> activity
         shift.getParticipations() >> []
+        enrollment.getShifts() >> [shift]
         
         and: "a participation is created"
         participation = new Participation(volunteer, enrollment, shift, participationDto)

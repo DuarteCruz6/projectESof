@@ -62,6 +62,7 @@ public enum ErrorMessage {
     PARTICIPATION_SHIFT_NULL("Shift can not be null"),
     PARTICIPATION_ENROLLMENT_NULL("Enrollment can not be null"),
     PARTICIPATION_ACTIVITY_NOT_FOUND("Activity not found for this participation"),
+    PARTICIPATION_SHIFT_NOT_IN_ENROLLMENT("Shift is not part of the enrollment for this participation"),
     
     ASSESSMENT_VOLUNTEER_CAN_ASSESS_INSTITUTION_ONLY_ONCE("Volunteer has already assessed the institution"),
     ASSESSMENT_ONLY_IF_INSTITUTION_HAS_FINISHED_ACTIVITIES("Institution does not have any finished activity"),
