@@ -8,6 +8,7 @@ public class ParticipationDto {
     private Integer id;
     private Integer shiftId;
     private Integer activityId;
+    private Integer enrollmentId;
     private Integer volunteerId;
     private Integer memberRating;
     private Integer volunteerRating;
@@ -23,7 +24,7 @@ public class ParticipationDto {
         this.id = participation.getId();
         this.shiftId = participation.getShift().getId();
         this.activityId = participation.getActivity().getId();
-        
+        this.enrollmentId = participation.getEnrollment().getId();
         if (participation.getVolunteer() != null) {
                     this.volunteerId = participation.getVolunteer().getId();
         }
@@ -45,7 +46,6 @@ public class ParticipationDto {
                 this.memberReview = participation.getMemberReview();
             }
         }
-
     }
 
     public Integer getId() {
@@ -62,6 +62,14 @@ public class ParticipationDto {
 
     public void setActivityId(Integer activityId) {
         this.activityId = activityId;
+    }
+    
+    public Integer getEnrollmentId() {
+        return enrollmentId;
+    }
+
+    public void setEnrollmentId(Integer enrollmentId) {
+        this.enrollmentId = enrollmentId;
     }
     
     public Integer getShiftId() {

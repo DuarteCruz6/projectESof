@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ACCEPTANCE_BEFORE_DEADLINE;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ACTIVITY_NOT_FOUND;
@@ -17,9 +18,11 @@ import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMes
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_REVIEW_LENGTH_INVALID;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_SHIFT_NULL;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ENROLLMENT_NULL;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
 @Entity
@@ -38,11 +41,14 @@ public class Participation {
     private Volunteer volunteer;
     @ManyToOne
     private Shift shift;
+    @OneToOne(optional = false)
+    private Enrollment enrollment;
 
     public Participation() {}
 
-    public Participation(Volunteer volunteer, Shift shift, ParticipationDto participationDto){
+    public Participation(Volunteer volunteer, Enrollment enrollment, Shift shift, ParticipationDto participationDto){
         setShift(shift);
+        setEnrollment(enrollment);
         setVolunteer(volunteer);
         setAcceptanceDate(LocalDateTime.now());
         setMemberRating(participationDto.getMemberRating());
@@ -68,6 +74,20 @@ public class Participation {
             throw new HEException(PARTICIPATION_SHIFT_NULL);
         }
     }
+    
+    public void setEnrollment(Enrollment enrollment) {
+        this.enrollment = enrollment;
+    }
+    
+    public Enrollment getEnrollment() {
+        return enrollment;
+    }
+    
+    public void enrollmentNotNull() {
+        if (enrollment == null) {
+            throw new HEException(PARTICIPATION_ENROLLMENT_NULL);
+        }
+    }
 
     public void memberRating(ParticipationDto participationDto){
         setMemberRating(participationDto.getMemberRating());
@@ -87,6 +107,9 @@ public class Participation {
         }
         if (shift != null) {
             shift.removeParticipation(this);
+        }
+        if (enrollment != null) {
+            enrollment.setParticipation(null);
         }
     }
 

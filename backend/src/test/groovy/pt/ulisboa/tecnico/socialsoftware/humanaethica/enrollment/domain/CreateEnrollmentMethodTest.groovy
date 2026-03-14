@@ -67,7 +67,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
 
         where:
         motivation || errorMessage
-        null       || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
+        null        || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
         "   "      || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
         "< 10"     || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
     }
@@ -303,6 +303,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
         _ * testParticipation.getActivity() >> testActivity
         _ * testParticipation.getVolunteer() >> testVolunteer 
         _ * testParticipation.getAcceptanceDate() >> LocalDateTime.now()
+        _ * testParticipation.getEnrollment() >> testEnrollment
 
         when: "creating the DTO"
         def dto = new EnrollmentDto(testEnrollment)
@@ -316,6 +317,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
         def testEnrollment = Mock(Enrollment)
         def testVolunteer = Mock(Volunteer)
         def otherVolunteer = Mock(Volunteer)
+        def otherEnrollment = Mock(Enrollment)
         def testActivity = Mock(Activity)
         def testShift = Mock(Shift)
         def testParticipation = Mock(Participation)
@@ -338,6 +340,8 @@ class CreateEnrollmentMethodTest extends SpockTest {
         _ * testEnrollment.getEnrollmentDateTime() >> LocalDateTime.now()
         _ * testEnrollment.getShifts() >> [testShift]
 
+        _ * otherEnrollment.getId() >> 2
+
         and: "shift setup"
         _ * testShift.getId() >> 99
         _ * testShift.getActivity() >> testActivity
@@ -354,12 +358,98 @@ class CreateEnrollmentMethodTest extends SpockTest {
         _ * testParticipation.getActivity() >> testActivity
         _ * testParticipation.getVolunteer() >> otherVolunteer
         _ * testParticipation.getAcceptanceDate() >> LocalDateTime.now()
+        _ * testParticipation.getEnrollment() >> otherEnrollment
 
         when: "creating the DTO"
         def dto = new EnrollmentDto(testEnrollment)
 
         then: "isParticipating safely evaluates to false"
         dto.isParticipating == false
+    }
+    
+    def "set and get participation"() {
+        given: "an enrollment"
+        def enrollment = new Enrollment()
+        
+        and: "a mock participation"
+        def participation = Mock(Participation)
+
+        when: "setting the participation"
+        enrollment.setParticipation(participation)
+
+        then: "the participation is correctly stored"
+        enrollment.getParticipation() == participation
+    }
+    
+    def "constructor maps participationId when participation exists"() {
+        given: "an enrollment with a linked participation"
+        def enrollment = Mock(Enrollment)
+        def participation = Mock(Participation)
+        def volunteer = Mock(Volunteer)
+        def shift = Mock(Shift)
+        def activity = Mock(Activity)
+
+        enrollment.getId() >> 1
+        enrollment.getMotivation() >> "Motivation string"
+        enrollment.getEnrollmentDateTime() >> LocalDateTime.now()
+        enrollment.getVolunteer() >> volunteer
+        volunteer.getId() >> 10
+        volunteer.getName() >> "Volunteer Name"
+        
+        and: "the shift is stubbed to prevent NullPointer in isParticipating logic"
+        enrollment.getShifts() >> [shift]
+        shift.getActivity() >> activity
+        activity.getId() >> 100
+        shift.getParticipations() >> [] 
+        shift.getEnrollments() >> []
+
+        and: "the participation has an ID"
+        participation.getId() >> 500
+        enrollment.getParticipation() >> participation
+
+        when: "the DTO is created"
+        def dto = new EnrollmentDto(enrollment)
+
+        then: "the participationId is correctly mapped"
+        dto.getParticipationId() == 500
+    }
+
+    def "constructor sets participationId to null when no participation exists"() {
+        given: "an enrollment without participation"
+        def enrollment = Mock(Enrollment)
+        def volunteer = Mock(Volunteer)
+        def shift = Mock(Shift)
+        def activity = Mock(Activity)
+
+        enrollment.getShifts() >> [shift]
+        shift.getActivity() >> activity
+        enrollment.getVolunteer() >> volunteer
+        volunteer.getId() >> 10
+        enrollment.getEnrollmentDateTime() >> LocalDateTime.now()
+        
+        and: "the shift is stubbed to prevent NullPointer"
+        shift.getParticipations() >> []
+        shift.getEnrollments() >> []
+        
+        and: "participation is null"
+        enrollment.getParticipation() >> null
+
+        when: "the DTO is created"
+        def dto = new EnrollmentDto(enrollment)
+
+        then: "the participationId is null"
+        dto.getParticipationId() == null
+    }
+
+    def "manual setter and getter for participationId"() {
+        given: "a default DTO"
+        def dto = new EnrollmentDto()
+
+        when: "manually setting the participationId"
+        dto.setParticipationId(999)
+
+        then: "the getter returns the set value"
+        dto.getParticipationId() == 999
     }
     
     @TestConfiguration

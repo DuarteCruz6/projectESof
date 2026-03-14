@@ -47,9 +47,9 @@ public class ParticipationController {
         return participationService.deleteParticipation(participationId);
     }
     
-    @PostMapping("/activities/{activityId}/shifts/{shiftId}/participations")
-    @PreAuthorize("(hasRole('ROLE_MEMBER') and hasPermission(#activityId, 'ACTIVITY.MEMBER'))")
-    public ParticipationDto createParticipation(@PathVariable Integer activityId, @PathVariable Integer shiftId, @Valid @RequestBody ParticipationDto participationDto) {
-        return participationService.createParticipation(activityId, shiftId, participationDto);
+    @PostMapping("/shifts/{shiftId}/enrollment/{enrollmentId}/participations")
+    @PreAuthorize("(hasRole('ROLE_MEMBER') and hasPermission(#shiftId, 'SHIFT.MEMBER'))")
+    public ParticipationDto createParticipation(@PathVariable("shiftId") Integer shiftId, @PathVariable("enrollmentId") Integer enrollmentId, @Valid @RequestBody ParticipationDto participationDto) {     
+        return participationService.createParticipation(shiftId, enrollmentId, participationDto);
     }
 }

@@ -48,6 +48,9 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.Mailer
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
+import org.springframework.test.context.transaction.TestTransaction 
 import spock.lang.Specification
 
 import java.time.LocalDateTime
@@ -278,9 +281,9 @@ class SpockTest extends Specification {
     public static final String MEMBER_REVIEW = "The volunteer did an excellent job."
     public static final String VOLUNTEER_REVIEW = "The activity was fun."
 
-    def createParticipation(activity, volunteer, shift, participationDto) {
-        participationDto.volunteerId = volunteer.getId()
-        def participation = new Participation(volunteer, shift, participationDto)
+    def createParticipation(Volunteer volunteer, Enrollment enrollment, Shift shift, ParticipationDto participationDto) {
+        participationDto.volunteerId = volunteer.id
+        def participation = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, participationDto)
         participationRepository.save(participation)
         return participation
     }
@@ -378,20 +381,31 @@ class SpockTest extends Specification {
         return createEnrollment(activity, volunteer, motivation, List.of(shift))
     }
 
-    // clean database
+    // clean database    
+    @Autowired
+    TransactionTemplate transactionTemplate
 
     def deleteAll() {
-        assessmentRepository.deleteAll()
-        participationRepository.deleteAll()
-        enrollmentRepository.deleteAll()
-        shiftRepository.deleteAll()
-        reportRepository.deleteAll()
-        shiftRepository.deleteAll()
-        activityRepository.deleteAllActivityTheme()
-        activityRepository.deleteAll()
-        authUserRepository.deleteAll()
-        userRepository.deleteAll()
-        institutionRepository.deleteAll()
-        themeRepository.deleteAll()
-    }
+        transactionTemplate.execute { status ->
+            assessmentRepository.deleteAll()
+    
+            participationRepository.findAll().forEach { participation ->
+                participation.delete()
+                if (participation.getEnrollment() != null) {
+                    participation.getEnrollment().setParticipation(null)
+                }
+            }
+            participationRepository.deleteAll()
+
+            enrollmentRepository.deleteAll()
+            shiftRepository.deleteAll()
+            reportRepository.deleteAll()
+            activityRepository.deleteAllActivityTheme()
+            activityRepository.deleteAll()
+            authUserRepository.deleteAll()
+            userRepository.deleteAll()
+            institutionRepository.deleteAll()
+            themeRepository.deleteAll()
+        }
+    }      
 }

@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
@@ -19,8 +20,10 @@ import java.time.LocalDateTime
 class UpdateVolunteerRatingParticipationMethodTest extends SpockTest {
     Activity activity = Mock()
     Volunteer volunteer = Mock()
+    Volunteer otherVolunteer = Mock()
     Participation otherParticipation = Mock()
     Shift shift = Mock()
+    Enrollment enrollment = Mock()
     
     def participation
     def participationDto
@@ -28,18 +31,19 @@ class UpdateVolunteerRatingParticipationMethodTest extends SpockTest {
 
     def setup() {
         given:
-
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
         activity.getShifts() >> [shift]
+        
         shift.getParticipations() >> [otherParticipation]
         shift.getActivity() >> activity
+        otherParticipation.getVolunteer() >> otherVolunteer
 
         participationDto = new ParticipationDto()
         participationDto.volunteerRating = 4
         participationDto.volunteerReview = MEMBER_REVIEW
-        participation = new Participation(volunteer, shift, participationDto)
+        participation = new Participation(volunteer, enrollment, shift, participationDto)
 
         participationDtoUpdated = new ParticipationDto()
     }
@@ -59,6 +63,7 @@ class UpdateVolunteerRatingParticipationMethodTest extends SpockTest {
         participation.acceptanceDate.isBefore(LocalDateTime.now())
         participation.activity == activity
         participation.volunteer == volunteer
+        participation.enrollment == enrollment
     }
 
     @Unroll

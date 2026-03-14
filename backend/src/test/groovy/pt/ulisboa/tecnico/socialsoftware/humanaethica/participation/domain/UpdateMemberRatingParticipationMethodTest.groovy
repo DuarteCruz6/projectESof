@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
@@ -14,13 +15,14 @@ import spock.lang.Unroll
 
 import java.time.LocalDateTime
 
-
 @DataJpaTest
 class UpdateMemberRatingParticipationMethodTest extends SpockTest {
     Activity activity = Mock()
     Volunteer volunteer = Mock()
+    Volunteer otherVolunteer = Mock()
     Participation otherParticipation = Mock()
     Shift shift = Mock()
+    Enrollment enrollment = Mock()
     
     def participation
     def participationDto
@@ -28,19 +30,20 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
 
     def setup() {
         given:
-
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
         activity.getShifts() >> [shift]
+        
         shift.getParticipations() >> [otherParticipation]
         shift.getActivity() >> activity
+        otherParticipation.getVolunteer() >> otherVolunteer
 
         participationDto = new ParticipationDto()
         participationDto.memberRating = 4
         participationDto.memberReview = VOLUNTEER_REVIEW
-        participation = new Participation(volunteer, shift, participationDto)
-
+        
+        participation = new Participation(volunteer, enrollment, shift, participationDto)
 
         participationDtoUpdated = new ParticipationDto()
     }
@@ -59,6 +62,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         participation.acceptanceDate.isBefore(LocalDateTime.now())
         participation.activity == activity
         participation.volunteer == volunteer
+        participation.enrollment == enrollment
     }
 
     @Unroll
@@ -66,6 +70,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         given:
         participationDtoUpdated.memberRating = rating
         participationDtoUpdated.memberReview = MEMBER_REVIEW
+        
         when:
         participation.memberRating(participationDtoUpdated)
 
@@ -74,7 +79,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         error.getErrorMessage() == ErrorMessage.PARTICIPATION_RATING_BETWEEN_ONE_AND_FIVE
 
         where:
-        rating << [-5,0,6,20]
+        rating << [-5, 0, 6, 20]
     }
 
     @Unroll
@@ -82,7 +87,6 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         given:
         participationDtoUpdated.memberRating = 5
         participationDtoUpdated.memberReview = review
-
 
         when:
         participation.memberRating(participationDtoUpdated)
@@ -92,7 +96,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         error.getErrorMessage() == ErrorMessage.PARTICIPATION_REVIEW_LENGTH_INVALID
 
         where:
-        review << ["", "123456789","a".repeat(MAX_REVIEW_LENGTH + 1)]
+        review << ["", "123456789", "a".repeat(MAX_REVIEW_LENGTH + 1)]
     }
 
     @TestConfiguration

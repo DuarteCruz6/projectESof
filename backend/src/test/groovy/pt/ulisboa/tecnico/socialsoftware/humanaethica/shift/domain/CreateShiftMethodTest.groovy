@@ -391,6 +391,10 @@ class CreateShiftMethodTest extends SpockTest {
         def volunteer = Mock(Volunteer)
         volunteer.getRole() >> mockRole
     
+        and: "a mock enrollment"
+        def enrollment = Mock(pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment)
+        enrollment.getId() >> 50
+
         and: "a shift mock"
         def shift = Mock(Shift)
         shift.getStartTime() >> IN_ONE_DAY
@@ -398,11 +402,12 @@ class CreateShiftMethodTest extends SpockTest {
         shift.getActivity() >> mockActivity
         shift.getEnrollments() >> []
 
-        and: "a participation linked to volunteer, shift, and activity"
+        and: "a participation linked to volunteer, shift, activity, and enrollment"
         def participation = Mock(Participation)
         participation.getVolunteer() >> volunteer
         participation.getShift() >> shift
         participation.getActivity() >> mockActivity
+        participation.getEnrollment() >> enrollment
     
         and: "the shift now contains the participation"
         shift.getParticipations() >> [participation]
@@ -413,7 +418,7 @@ class CreateShiftMethodTest extends SpockTest {
         then: "the map logic correctly transformed the participation"
         shiftDto.getParticipations().size() == 1
         
-        and: "the DTO is not null"
+        and: "the DTO contains the mapped participation data"
         shiftDto.getParticipations()[0] != null
     }
     

@@ -10,6 +10,7 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation
@@ -34,7 +35,7 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         def institution = institutionService.getDemoInstitution()
 
         def activityDto = createActivityDto(ACTIVITY_NAME_1, ACTIVITY_REGION_1, 3, ACTIVITY_DESCRIPTION_1,
-                TWO_DAYS_AGO, ONE_DAY_AGO, NOW, null)
+                IN_ONE_DAY, IN_TWO_DAYS, IN_THREE_DAYS, null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activity.setState(Activity.State.APPROVED)
@@ -42,8 +43,8 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
 
         def shift = new Shift()
         shift.setActivity(activity)
-        shift.setStartTime(TWO_DAYS_AGO)
-        shift.setEndTime(ONE_DAY_AGO)
+        shift.setStartTime(IN_TWO_DAYS)
+        shift.setEndTime(IN_THREE_DAYS)
         shift.setParticipantsLimit(5)
         shift.setLocation(SHIFT_LOCATION_1)
         shiftRepository.save(shift)
@@ -51,12 +52,31 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         def volunteerOne = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         def volunteerTwo = createVolunteer(USER_2_NAME, USER_2_USERNAME, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
 
-        def participation1 = new Participation(volunteerOne, shift, new ParticipationDto())
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.setMotivation(ENROLLMENT_MOTIVATION_1)
+        
+        def enrollment1 = new Enrollment(volunteerOne, [shift], enrollmentDto)
+        enrollmentRepository.save(enrollment1)
+        
+        def enrollment2 = new Enrollment(volunteerTwo, [shift], enrollmentDto)
+        enrollmentRepository.save(enrollment2)
+
+        activity.setApplicationDeadline(TWO_DAYS_AGO)
+        activity.setStartingDate(TWO_DAYS_AGO)
+        activity.setEndingDate(ONE_DAY_AGO)
+        shift.setStartTime(TWO_DAYS_AGO)
+        shift.setEndTime(ONE_DAY_AGO)
+        shiftRepository.save(shift)
+        activityRepository.save(activity)
+
+        def participationDto1 = new ParticipationDto()
+        def participation1 = new Participation(volunteerOne, enrollment1, shift, participationDto1)
         participation1.setMemberRating(1)
         participation1.setMemberReview(MEMBER_REVIEW)
         participationRepository.save(participation1)
 
-        def participation2 = new Participation(volunteerTwo, shift, new ParticipationDto())
+        def participationDto2 = new ParticipationDto()
+        def participation2 = new Participation(volunteerTwo, enrollment2, shift, participationDto2)
         participation2.setMemberRating(2)
         participation2.setMemberReview(MEMBER_REVIEW)
         participationRepository.save(participation2)
@@ -77,6 +97,7 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
 
         then:
         response.size() == 2
+        response.sort { it.memberRating }
         response.get(0).memberRating == 1
         response.get(1).memberRating == 2
     }
@@ -125,7 +146,7 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         demoAdminLogin()
 
         when:
-        def response = webClient.get()
+        webClient.get()
                 .uri('/activities/' + activity.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .retrieve()
@@ -143,7 +164,7 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         demoMemberLogin()
 
         when:
-        def response = webClient.get()
+        webClient.get()
                 .uri('/activities/' + 222 + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .retrieve()

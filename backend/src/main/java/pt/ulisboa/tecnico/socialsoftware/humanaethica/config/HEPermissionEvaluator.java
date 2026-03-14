@@ -17,6 +17,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.report.domain.Report;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.report.ReportRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Member;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository;
 
 
 import java.io.Serializable;
@@ -33,6 +35,8 @@ public class HEPermissionEvaluator implements PermissionEvaluator {
     private AssessmentRepository assessmentRepository;
     @Autowired
     private ReportRepository reportRepository;
+    @Autowired
+    private ShiftRepository shiftRepository;
 
 
     @Override
@@ -67,6 +71,10 @@ public class HEPermissionEvaluator implements PermissionEvaluator {
                     Participation participation1 = participationRepository.findById(id).orElse(null);
                     if (participation1 == null) return false;
                     return participation1.getVolunteer().getId().equals(((Volunteer)authUser.getUser()).getId());
+                case "SHIFT.MEMBER":
+                    Shift shift = shiftRepository.findById(id).orElse(null);
+                    if (shift == null) return false;
+                    return shift.getActivity().getInstitution().getId().equals(((Member)authUser.getUser()).getInstitution().getId());
                 default:
                     return false;
             }
