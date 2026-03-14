@@ -49,7 +49,7 @@ public class ParticipationController {
     
     @PostMapping("/shifts/{shiftId}/enrollment/{enrollmentId}/participations")
     @PreAuthorize("(hasRole('ROLE_MEMBER') and hasPermission(#shiftId, 'SHIFT.MEMBER'))")
-    public ParticipationDto createParticipation(@PathVariable("shiftId") Integer shiftId, @PathVariable("enrollmentId") Integer enrollmentId, @Valid @RequestBody ParticipationDto participationDto) {     
+    public ParticipationDto createParticipation(@PathVariable Integer shiftId, @PathVariable Integer enrollmentId, @Valid @RequestBody ParticipationDto participationDto) {     
         return participationService.createParticipation(shiftId, enrollmentId, participationDto);
     }
 }
