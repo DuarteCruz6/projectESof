@@ -23,7 +23,7 @@ public class ShiftController {
     private static final Logger logger = LoggerFactory.getLogger(ShiftController.class);
 
     @PostMapping("/activities/{activityId}/shifts")
-    @PreAuthorize("(hasRole('ROLE_MEMBER'))")
+    @PreAuthorize("(hasRole('ROLE_MEMBER')) and hasPermission(#activityId, 'ACTIVITY.MEMBER')")
     public ShiftDto createShift(Principal principal, @PathVariable Integer activityId, @Valid @RequestBody ShiftDto shiftDto) {
         return shiftService.createShift(activityId, shiftDto);
     }
@@ -31,10 +31,5 @@ public class ShiftController {
     @GetMapping("/activities/{activityId}/shifts")
     public List<ShiftDto> getShiftsByActivity(@PathVariable Integer activityId) {
         return shiftService.getShiftsByActivity(activityId);
-    }
-    
-    @GetMapping("/shifts/{shiftId}/participations")
-    public List<ParticipationDto> getParticipations(@PathVariable Integer shiftId) {
-        return shiftService.getParticipations(shiftId);
     }
 }
