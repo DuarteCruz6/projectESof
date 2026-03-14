@@ -70,7 +70,7 @@ class SuspendActivityWebServiceIT extends SpockTest {
 
         when:
         webClient.put()
-                .uri('/activities/' + "222" + '/suspend/' + ACTIVITY_SUSPENSION_JUSTIFICATION_VALID)
+                .uri('/activities/' + (activityId + 999) + '/suspend/' + ACTIVITY_SUSPENSION_JUSTIFICATION_VALID)
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .retrieve()
                 .bodyToMono(ActivityDto.class)
@@ -154,7 +154,7 @@ class SuspendActivityWebServiceIT extends SpockTest {
 
         when:
         webClient.put()
-                .uri('/activities/' + "222" + '/suspend/' + ACTIVITY_SUSPENSION_JUSTIFICATION_VALID)
+                .uri('/activities/' + (activityId + 999) + '/suspend/' + ACTIVITY_SUSPENSION_JUSTIFICATION_VALID)
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .retrieve()
                 .bodyToMono(ActivityDto.class)
