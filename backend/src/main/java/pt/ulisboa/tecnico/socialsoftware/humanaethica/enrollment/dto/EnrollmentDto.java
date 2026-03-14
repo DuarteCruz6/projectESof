@@ -16,6 +16,7 @@ public class EnrollmentDto {
     private String motivation;
     private String enrollmentDateTime;
     private boolean isParticipating;
+    private Integer participationId;
     private List<ShiftDto> shifts = new ArrayList<>();
 
 
@@ -35,6 +36,7 @@ public class EnrollmentDto {
         this.shifts = enrollment.getShifts().stream()
                 .map(shift->new ShiftDto(shift))
                 .toList();
+        this.participationId = enrollment.getParticipation() != null ? enrollment.getParticipation().getId() : null;
     }
 
     public Integer getId() {
@@ -99,5 +101,13 @@ public class EnrollmentDto {
 
     public void setShifts(List<ShiftDto> shifts) {
         this.shifts = shifts;
+    }
+    
+    public Integer getParticipationId() {
+        return participationId;
+    }
+
+    public void setParticipationId(Integer participationId) {
+        this.participationId = participationId;
     }
 }

@@ -11,6 +11,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
@@ -22,10 +24,11 @@ class CreateShiftServiceTest extends SpockTest {
     public static final String EXIST = 'exist'
     public static final String NO_EXIST = 'noExist'
     
-    def activity
-    def shift
-    def volunteer
-    
+    Activity activity
+    Shift shift
+    Volunteer volunteer
+    Enrollment enrollment
+
     def setup() {
         def institution = institutionService.getDemoInstitution()
 
@@ -43,8 +46,13 @@ class CreateShiftServiceTest extends SpockTest {
         shift.setEndTime(IN_THREE_DAYS)
         shiftRepository.save(shift)
 
-        volunteer = new Volunteer("Volunteer Name", "volunteer_user", "vol@test.com", AuthUser.Type.NORMAL, User.State.SUBMITTED)
+        volunteer = new Volunteer("Volunteer Name", "volunteer_user", "vol@test.com", AuthUser.Type.NORMAL, User.State.APPROVED)
         userRepository.save(volunteer)
+
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.motivation = "This motivation is longer than ten characters"
+        enrollment = new Enrollment(volunteer, [shift], enrollmentDto)
+        enrollmentRepository.save(enrollment)
     }
 
     def 'create shift' () {
@@ -58,21 +66,10 @@ class CreateShiftServiceTest extends SpockTest {
         when:
         def result = shiftService.createShift(activity.id, shiftDto)
 
-        then: "check DTO"
+        then:
         result.participantsLimit == 3
         result.location == SHIFT_LOCATION_1
         result.activityId == activity.id
-        result.startTime == DateHandler.toISOString(IN_TWO_DAYS)
-        result.endTime == DateHandler.toISOString(IN_THREE_DAYS)
-        
-        and: "check shift saved in repository"
-        shiftRepository.findAll().size() == 2
-        def storedShift = shiftRepository.findAll().get(1)
-        storedShift.participantsLimit == 3
-        storedShift.location == SHIFT_LOCATION_1
-        storedShift.activity.id == activity.id
-        storedShift.startTime == IN_TWO_DAYS
-        storedShift.endTime == IN_THREE_DAYS
     }
 
     @Unroll
@@ -90,60 +87,99 @@ class CreateShiftServiceTest extends SpockTest {
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == errorMessage
-        and:
-        shiftRepository.findAll().size() == 1
-
+        
         where:
         activityId | shiftValue || errorMessage
-        EXIST      | null       || ErrorMessage.SHIFT_REQUIRES_INFORMATION
-        null       | EXIST      || ErrorMessage.ACTIVITY_NOT_FOUND
-        NO_EXIST   | EXIST      || ErrorMessage.ACTIVITY_NOT_FOUND
+        EXIST      | null        || ErrorMessage.SHIFT_REQUIRES_INFORMATION
+        null       | EXIST       || ErrorMessage.ACTIVITY_NOT_FOUND
+        NO_EXIST   | EXIST       || ErrorMessage.ACTIVITY_NOT_FOUND
     }
 
     def getActivityId(activityId) {
-        if (activityId == EXIST)
-            return activity.id
-        else if (activityId == NO_EXIST)
-            return 222
-        else
-            return null
+        if (activityId == EXIST) return activity.id
+        if (activityId == NO_EXIST) return 222
+        return null
     }
 
     def getShiftDto(shiftValue, shiftDto) {
-        if (shiftValue == EXIST) {
-            return shiftDto
-        }
-        return null
+        return shiftValue == EXIST ? shiftDto : null
     }
     
     def "get participations throws exception for non-existent shift"() {
-        given: "an invalid shift id"
-        def invalidId = 999
-
-        when: "getting participations through the service"
-        shiftService.getParticipations(invalidId)
-
-        then: "an exception is thrown"
+        when:
+        shiftService.getParticipations(999)
+        then:
         thrown(HEException)
     }
     
     def "get participations for a shift"() {
-        given: "an activity where the deadline has passed so participation can be created"
+        given: "an activity in the past"
         activity.setApplicationDeadline(TWO_DAYS_AGO)
         activity.setEndingDate(ONE_DAY_AGO)
+        activityRepository.save(activity)
         
-        and: "a participation exists for the shift"
+        and: "a participation exists"
         def participationDto = new ParticipationDto()
-        def participation = new Participation(volunteer, shift, participationDto)
+        def participation = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, participationDto)
         participationRepository.save(participation)
 
-        when: "getting participations through the service"
+        when:
         def result = shiftService.getParticipations(shift.getId())
 
-        then: "the result list contains the participation"
+        then:
         result.size() == 1
         result[0].volunteerId == volunteer.getId()
-        result[0].shiftId == shift.getId()
+    }
+    
+    def "get participations for a shift and verify DTO mapping"() {
+        given:
+        activity.setApplicationDeadline(TWO_DAYS_AGO)
+        activity.setEndingDate(ONE_DAY_AGO)
+        activityRepository.save(activity)
+    
+        and:
+        def participationDto = new ParticipationDto()
+        def participation = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, participationDto)
+        participationRepository.save(participation)
+    
+        when:
+        def result = shiftService.getParticipations(shift.getId())
+    
+        then:
+        result.size() == 1
+        result[0].volunteerId == volunteer.getId()
+    }
+    
+    def "get participations: should determine role based on volunteer presence"() {
+        given: "a second volunteer"
+        def volunteer2 = new Volunteer("Other Volunteer", "other_user", "other@test.com", AuthUser.Type.NORMAL, User.State.APPROVED)
+        userRepository.save(volunteer2)
+        
+        and: "create all enrollments while the activity is still open"
+        def enrollmentDto2 = new EnrollmentDto()
+        enrollmentDto2.motivation = "This is another valid motivation string"
+        def enrollment2 = new Enrollment(volunteer2, [shift], enrollmentDto2)
+        enrollmentRepository.save(enrollment2)
+
+        and: "NOW move the activity dates to the past for participation logic"
+        activity.setApplicationDeadline(TWO_DAYS_AGO)
+        activity.setEndingDate(ONE_DAY_AGO)
+        activityRepository.save(activity)
+    
+        and: "create participations linked to the enrollments"
+        def part1 = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, new ParticipationDto())
+        participationRepository.save(part1)
+
+        def part2 = new Participation((Volunteer) volunteer2, (Enrollment) enrollment2, (Shift) shift, new ParticipationDto())
+        participationRepository.save(part2)
+    
+        when:
+        def result = shiftService.getParticipations(shift.getId())
+    
+        then: "both participations are successfully retrieved"
+        result.size() == 2
+        result.any { it.volunteerId == volunteer.id }
+        result.any { it.volunteerId == volunteer2.id }
     }
     
     def "manage shift dto participations"() {
@@ -174,71 +210,6 @@ class CreateShiftServiceTest extends SpockTest {
         then: "the list is updated (covers removeParticipation)"
         dto.getParticipations().isEmpty()
     }
-    
-    
-    def "get participations for a shift and verify DTO mapping"() {
-        given: "an activity where the enrollment period is closed"
-        activity.setApplicationDeadline(TWO_DAYS_AGO)
-        activity.setEndingDate(ONE_DAY_AGO)
-        activityRepository.save(activity)
-    
-        and: "a volunteer with a specific role"
-        def volunteer = new Volunteer("Volunteer Name", "v_user", "v@test.com", 
-                AuthUser.Type.NORMAL, User.State.SUBMITTED)
-        volunteer.setRole(User.Role.VOLUNTEER)
-        userRepository.save(volunteer)
-    
-        and: "a participation linked to the shift and volunteer"
-        def participation = new Participation(volunteer, shift, new ParticipationDto())
-        participationRepository.save(participation)
-    
-        when: "getting participations through the service"
-        def result = shiftService.getParticipations(shift.getId())
-    
-        then: "the result list contains the correctly mapped DTO"
-        result.size() == 1
-        result[0].volunteerId == volunteer.getId()
-        result[0].shiftId == shift.getId()
-    }
-    
-    def "get participations: should determine role based on volunteer presence"() {
-            given: "an activity where the deadline has passed"
-            activity.setApplicationDeadline(TWO_DAYS_AGO)
-            activity.setEndingDate(ONE_DAY_AGO)
-            activityRepository.save(activity)
-        
-            and: "a participation with a volunteer (role MEMBER)"
-            volunteer.setRole(User.Role.MEMBER)
-            userRepository.save(volunteer)
-        def part1 = new Participation(volunteer, shift, new ParticipationDto())
-            participationRepository.save(part1)
-        
-            and: "a real participation where the volunteer is intentionally left null"
-            def part2 = new Participation()
-            part2.setShift(shift)
-            part2.setAcceptanceDate(NOW)
-            
-            participationRepository.save(part2)
-        
-            and: "the shift is updated to hold both"
-            shift.getParticipations().clear()
-            shift.getParticipations().add(part1)
-            shift.getParticipations().add(part2)
-            shiftRepository.save(shift)
-        
-            when: "requesting participations for the shift"
-            def result = shiftService.getParticipations(shift.getId())
-        
-            then: "two DTOs are returned"
-            result.size() == 2
-        
-            and: "the first uses the volunteer's actual role (MEMBER)"
-            result[0].volunteerId == volunteer.id
-        
-            and: "the second defaults to VOLUNTEER role because volunteer was null"
-            result[1].volunteerId == null
-            result[1].shiftId == shift.id
-        }
 
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}

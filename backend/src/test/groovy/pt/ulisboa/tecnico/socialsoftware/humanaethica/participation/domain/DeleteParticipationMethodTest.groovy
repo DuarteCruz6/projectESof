@@ -7,11 +7,13 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.dto.ActivityDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.domain.Theme
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 
 import java.time.LocalDateTime
@@ -22,6 +24,7 @@ class DeleteParticipationMethodTest extends SpockTest {
     Theme theme = Mock()
     Activity otherActivity = Mock()
     Shift shift = Mock()
+    Enrollment enrollment = Mock()
 
     def activity
     def volunteer
@@ -33,10 +36,10 @@ class DeleteParticipationMethodTest extends SpockTest {
         otherActivity.getName() >> ACTIVITY_NAME_2
         theme.getState() >> Theme.State.APPROVED
         institution.getActivities() >> [otherActivity]
+        
         given: "an activity"
         def themes = [theme]
-        def activityDto
-        activityDto = new ActivityDto()
+        def activityDto = new ActivityDto()
         activityDto.name = ACTIVITY_NAME_1
         activityDto.region = ACTIVITY_REGION_1
         activityDto.participantsNumberLimit = 2
@@ -45,18 +48,22 @@ class DeleteParticipationMethodTest extends SpockTest {
         activityDto.endingDate = DateHandler.toISOString(ONE_DAY_AGO)
         activityDto.applicationDeadline = DateHandler.toISOString(LocalDateTime.now().minusDays(3))
         activity = new Activity(activityDto, institution, themes)
+        
         and: "a volunteer"
         volunteer = createVolunteer(USER_1_NAME, USER_1_PASSWORD, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-        and: "a participation"
+        
+        and: "participation requirements"
         participationDto = new ParticipationDto()
         participationDto.memberRating = 4
-        participationDto.memberReview= MEMBER_REVIEW
-        participationDto.volunteerRating= 5
-        participationDto.volunteerReview= VOLUNTEER_REVIEW
+        participationDto.memberReview = MEMBER_REVIEW
+        participationDto.volunteerRating = 5
+        participationDto.volunteerReview = VOLUNTEER_REVIEW
 
         shift.getActivity() >> activity
         shift.getParticipations() >> []
-        participation = new Participation(volunteer, shift, participationDto)
+        
+        and: "a participation is created"
+        participation = new Participation(volunteer, enrollment, shift, participationDto)
     }
 
     def "delete participation"() {
@@ -65,48 +72,43 @@ class DeleteParticipationMethodTest extends SpockTest {
 
         then: "volunteer no longer has the participation"
         volunteer.getParticipations().isEmpty()
+        and: "shift is notified"
+        1 * shift.removeParticipation(participation)
     }
 
     def "delete one of multiple participations in activity"() {
-        given: "another participation for the same activity"
+        given: "another volunteer and participation for the same shift"
         def otherVolunteer = createVolunteer(USER_2_NAME, USER_2_PASSWORD, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-        otherParticipation = new Participation(otherVolunteer, shift, participationDto)
+        otherParticipation = new Participation(otherVolunteer, enrollment, shift, participationDto)
 
         when: "one participation is deleted"
         participation.delete()
 
-        then: "the other participation remains"
+        then: "the specific participation is removed from shift"
         1 * shift.removeParticipation(participation)
         0 * shift.removeParticipation(otherParticipation)
+        
+        and: "the volunteer who was deleted has no participations"
+        volunteer.getParticipations().isEmpty()
+        
+        and: "the other volunteer still has theirs"
+        otherVolunteer.getParticipations().size() == 1
     }
 
     def "delete one of multiple participations in volunteer"() {
         given: "another participation for the same volunteer"
-        def themes = [theme]
-        def activityDto
-        activityDto = new ActivityDto()
-        activityDto.name = ACTIVITY_NAME_1
-        activityDto.region = ACTIVITY_REGION_1
-        activityDto.participantsNumberLimit = 2
-        activityDto.description = ACTIVITY_DESCRIPTION_1
-        activityDto.startingDate = DateHandler.toISOString(TWO_DAYS_AGO)
-        activityDto.endingDate = DateHandler.toISOString(ONE_DAY_AGO)
-        activityDto.applicationDeadline = DateHandler.toISOString(LocalDateTime.now().minusDays(3))
-        def otherActivity = new Activity(activityDto, institution, themes)
-        participationDto = new ParticipationDto()
-        participationDto.memberRating = 4
-        participationDto.memberReview= MEMBER_REVIEW
-        participationDto.volunteerRating= 5
-        participationDto.volunteerReview= VOLUNTEER_REVIEW
-        otherParticipation = new Participation(volunteer, shift, participationDto)
-
+        otherParticipation = new Participation(volunteer, enrollment, shift, participationDto)
 
         when: "one participation is deleted"
         participation.delete()
 
-        then: "the other participation remains"
+        then: "the other participation remains in the volunteer's list"
         volunteer.getParticipations().size() == 1
         volunteer.getParticipations().contains(otherParticipation)
+        
+        and: "shift removal was triggered only for the deleted one"
+        1 * shift.removeParticipation(participation)
+        0 * shift.removeParticipation(otherParticipation)
     }
 
     @TestConfiguration

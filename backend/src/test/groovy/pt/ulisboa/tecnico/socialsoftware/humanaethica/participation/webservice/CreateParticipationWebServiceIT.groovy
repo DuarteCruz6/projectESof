@@ -22,6 +22,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
     def activity
     def shift
+    def enrollmentId
     def participationDtoMember
 
     def setup() {
@@ -42,8 +43,8 @@ class CreateParticipationWebServiceIT extends SpockTest {
         
         shift = new Shift()
         shift.setActivity(activity)
-        shift.setStartTime(NOW.plusDays(1))
-        shift.setEndTime(NOW.plusDays(2))
+        shift.setStartTime(NOW.plusDays(2))
+        shift.setEndTime(NOW.plusDays(3))
         shift.setParticipantsLimit(5)
         shift.setLocation(SHIFT_LOCATION_1)
         shiftRepository.save(shift)
@@ -54,11 +55,10 @@ class CreateParticipationWebServiceIT extends SpockTest {
         enrollmentDto.volunteerId = volunteer.getId()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.activityId = activity.id
-
-        def shift = createShift(activity, NOW.plusDays(2), NOW.plusDays(3), 1, SHIFT_LOCATION_1)
         enrollmentDto.setShifts(List.of(new ShiftDto(shift)))
 
-        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        def createdEnrollment = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        enrollmentId = createdEnrollment.id
 
         activity.setApplicationDeadline(NOW.minusDays(5))
         activity.setStartingDate(NOW.minusDays(4))
@@ -81,7 +81,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
+                .uri('/shifts/' + shift.id + '/enrollment/' + enrollmentId + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -105,7 +105,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         webClient.post()
-                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
+                .uri('/shifts/' + shift.id + '/enrollment/' + enrollmentId + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -116,7 +116,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
         def error = thrown(WebClientResponseException)
         error.statusCode == HttpStatus.BAD_REQUEST
         participationRepository.count() == 0
-
+        
         cleanup:
         deleteAll()
     }
@@ -127,7 +127,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         webClient.post()
-                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
+                .uri('/shifts/' + shift.id + '/enrollment/' + enrollmentId + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -138,7 +138,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
         def error = thrown(WebClientResponseException)
         error.statusCode == HttpStatus.FORBIDDEN
         participationRepository.count() == 0
-
+        
         cleanup:
         deleteAll()
     }
@@ -149,7 +149,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         webClient.post()
-                .uri('/activities/' + activity.id + '/shifts/' + shift.id + '/participations')
+                .uri('/shifts/' + shift.id + '/enrollment/' + enrollmentId + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -160,7 +160,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
         def error = thrown(WebClientResponseException)
         error.statusCode == HttpStatus.FORBIDDEN
         participationRepository.count() == 0
-
+        
         cleanup:
         deleteAll()
     }

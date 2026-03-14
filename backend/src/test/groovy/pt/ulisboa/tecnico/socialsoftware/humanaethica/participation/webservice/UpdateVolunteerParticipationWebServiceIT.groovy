@@ -11,6 +11,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
@@ -26,7 +28,6 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
     def participationId
     def member
 
-
     def setup() {
         deleteAll()
     
@@ -34,9 +35,13 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         headers = new HttpHeaders()
         headers.setContentType(MediaType.APPLICATION_JSON)
 
-        member = authUserService.loginDemoMemberAuth().getUser()
-        volunteer = authUserService.loginDemoVolunteerAuth().getUser()
-
+        def memberDto = authUserService.loginDemoMemberAuth().getUser()
+        member = userRepository.findById(memberDto.getId()).get()
+        
+        volunteer = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
+        volunteer.getAuthUser().setPassword(passwordEncoder.encode(USER_1_PASSWORD))
+        userRepository.save(volunteer)
+            
         def institution = institutionService.getDemoInstitution()
 
         def activityDto = createActivityDto(ACTIVITY_NAME_1, ACTIVITY_REGION_1, 3, ACTIVITY_DESCRIPTION_1,
@@ -54,7 +59,10 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         shift.setLocation(SHIFT_LOCATION_1)
         shiftRepository.save(shift)
 
-        def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        def enrollment = new Enrollment(volunteer, [shift], enrollmentDto)
+        enrollmentRepository.save(enrollment)
 
         activity.setStartingDate(NOW.minusDays(4))
         activity.setEndingDate(NOW.minusDays(3))
@@ -68,20 +76,19 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
-        participationService.createParticipation(activity.id, shift.id, participationDto)
+        participationService.createParticipation(shift.id, enrollment.id, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
     }
 
     def 'login as a volunteer and update a participation'() {
         given: 'a volunteer'
-        demoVolunteerLogin()
+        normalUserLogin(USER_1_USERNAME, USER_1_PASSWORD)
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 1
         participationDtoUpdate.volunteerReview = "NEW REVIEW"
         participationDtoUpdate.volunteerId = volunteer.getId()
 
-
-        when: 'the member edits the participation'
+        when: 'the volunteer edits the participation'
         def response = webClient.put()
                 .uri("/participations/" + participationId + "/volunteer")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
@@ -99,20 +106,19 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participation.getVolunteerRating() == 1
         participation.getVolunteerReview() == "NEW REVIEW"
 
-
         cleanup:
         deleteAll()
     }
 
     def 'update with a rating of 10 abort and no changes'() {
         given: 'a volunteer'
-        demoVolunteerLogin()
+        normalUserLogin(USER_1_USERNAME, USER_1_PASSWORD)
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 10
         participationDtoUpdate.volunteerReview = VOLUNTEER_REVIEW
 
         when: 'the volunteer edits the participation'
-        def response = webClient.put()
+        webClient.put()
                 .uri("/participations/" + participationId + "/volunteer")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoUpdate)
@@ -134,17 +140,18 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
 
     def 'log in as another volunteer and try to write a review for a participation by a different volunteer'() {
         given: 'another volunteer'
-        def volunteer = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-        volunteer.authUser.setPassword(passwordEncoder.encode(USER_1_PASSWORD))
-        userRepository.save(volunteer)
-        normalUserLogin(USER_1_USERNAME, USER_1_PASSWORD)
+        def otherVolunteer = createVolunteer(USER_2_NAME, USER_2_USERNAME, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
+        otherVolunteer.authUser.setPassword(passwordEncoder.encode(USER_2_PASSWORD))
+        userRepository.save(otherVolunteer)
+        normalUserLogin(USER_2_USERNAME, USER_2_PASSWORD)
+        
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 1
         participationDtoUpdate.volunteerReview = "ANOTHER_REVIEW"
-        participationDtoUpdate.volunteerId = volunteer.id
+        participationDtoUpdate.volunteerId = otherVolunteer.id
 
-        when: 'the member tries to edit the participation'
-        def response = webClient.put()
+        when: 'the other volunteer tries to edit the participation'
+        webClient.put()
                 .uri("/participations/" + participationId + "/volunteer")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoUpdate)
@@ -159,13 +166,12 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participation.getVolunteerRating() == 5
         participation.getVolunteerReview() == VOLUNTEER_REVIEW
 
-
         cleanup:
         deleteAll()
     }
 
     def 'login as a admin and try to edit a participation'() {
-        given: 'a demo'
+        given: 'an admin'
         demoAdminLogin()
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 1
@@ -173,7 +179,7 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participationDtoUpdate.volunteerId = volunteer.id
 
         when: 'the admin edits the participation'
-        def response = webClient.put()
+        webClient.put()
                 .uri("/participations/" + participationId + "/volunteer")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoUpdate)
@@ -188,21 +194,20 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participation.getVolunteerRating() == 5
         participation.getVolunteerReview() == VOLUNTEER_REVIEW
 
-
         cleanup:
         deleteAll()
     }
 
     def 'login as a member and try to update a volunteer rating'() {
-        given: 'a demo'
+        given: 'a member'
         demoMemberLogin()
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 1
         participationDtoUpdate.volunteerReview = "ANOTHER_REVIEW"
         participationDtoUpdate.volunteerId = volunteer.id
 
-        when: 'the member edits the participation'
-        def response = webClient.put()
+        when: 'the member tries to edit the volunteer rating'
+        webClient.put()
                 .uri("/participations/" + participationId + "/volunteer")
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoUpdate)
@@ -214,14 +219,10 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         def error = thrown(WebClientResponseException)
         error.statusCode == HttpStatus.FORBIDDEN
         def participation = participationRepository.findAll().get(0)
-        participation.getVolunteerRating() ==  5
+        participation.getVolunteerRating() == 5
         participation.getVolunteerReview() == VOLUNTEER_REVIEW
-
 
         cleanup:
         deleteAll()
     }
-
-
 }
-

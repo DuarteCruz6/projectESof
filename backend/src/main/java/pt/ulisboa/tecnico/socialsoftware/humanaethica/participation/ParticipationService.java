@@ -12,6 +12,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.Particip
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Member;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.EnrollmentRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.repository.UserRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
@@ -32,6 +34,8 @@ public class ParticipationService {
     private ActivityRepository activityRepository;
     @Autowired
     private ParticipationRepository participationRepository;
+    @Autowired
+    private EnrollmentRepository enrollmentRepository;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<ParticipationDto> getParticipationsByActivity(Integer activityId) {
@@ -86,26 +90,26 @@ public class ParticipationService {
     }
     
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ParticipationDto createParticipation(Integer activityId, Integer shiftId, ParticipationDto participationDto) {
+    public ParticipationDto createParticipation(Integer shiftId, Integer enrollmentId, ParticipationDto participationDto) {
         if (participationDto == null) throw new HEException(PARTICIPATION_REQUIRES_INFORMATION);
 
         if (participationDto.getVolunteerId() == null) throw new HEException(USER_NOT_FOUND);
         Volunteer volunteer = (Volunteer) userRepository.findById(participationDto.getVolunteerId())
                 .orElseThrow(() -> new HEException(USER_NOT_FOUND, participationDto.getVolunteerId()));
 
-        if (activityId == null) throw new HEException(ACTIVITY_NOT_FOUND);
-        Activity activity = activityRepository.findById(activityId)
-                .orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
-
         if (shiftId == null) throw new HEException(SHIFT_NOT_FOUND);
         Shift shift = shiftRepository.findById(shiftId)
                 .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
+                
+        if (enrollmentId == null) throw new HEException(ENROLLMENT_NOT_FOUND);
+        Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new HEException(ENROLLMENT_NOT_FOUND, enrollmentId));        
 
-        if (!shift.getActivity().getId().equals(activity.getId())) {
+        if (!shift.getActivity().getId().equals(enrollment.getActivity().getId())) {
             throw new HEException(SHIFT_ACTIVITY_INVALID);
         }
 
-        Participation participation = new Participation(volunteer, shift, participationDto);
+        Participation participation = new Participation(volunteer, enrollment, shift, participationDto);
         participationRepository.save(participation);
 
         return new ParticipationDto(participation, User.Role.MEMBER);
