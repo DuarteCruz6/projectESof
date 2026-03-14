@@ -59,12 +59,9 @@ public class ShiftService {
                 .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
                 
         return shift.getParticipations().stream()
-                .map(participation -> {
-                    User.Role role = (participation.getVolunteer() != null) ? 
-                                     participation.getVolunteer().getRole() : 
-                                     User.Role.VOLUNTEER;
-                    return new ParticipationDto(participation, role);
-                })
-                .toList();
+            .map(participation -> new ParticipationDto(
+                    participation,
+                    participation.getVolunteer().getRole()))
+            .toList();
     }   
 }

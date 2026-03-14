@@ -33,6 +33,8 @@ class CreateParticipationMethodTest extends SpockTest {
         shift.getActivity() >> activity
         shift.getParticipations() >> []
         activity.getShifts() >> []
+        enrollment.getVolunteer() >> volunteer
+        enrollment.getShifts() >> [shift]
     }
 
     def "member creates a participation"() {
@@ -42,10 +44,9 @@ class CreateParticipationMethodTest extends SpockTest {
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
-        enrollment.getShifts() >> [shift]
 
-        when: "Constructor called with (volunteer, enrollment, shift, participationDto)"
-        def result = new Participation(volunteer, enrollment, shift, participationDto)
+        when: "Constructor called with (enrollment, shift, participationDto)"
+        def result = new Participation(enrollment, shift, participationDto)
 
         then: "checks results"
         result.memberRating == 5
@@ -55,9 +56,8 @@ class CreateParticipationMethodTest extends SpockTest {
         result.volunteer == volunteer
         result.enrollment == enrollment
         
-        and: "check that it is added"
+        and: "check that it is added to shift"
         1 * shift.addParticipation(_)
-        1 * volunteer.addParticipation(_)
     }
     
     def "enrollmentNotNull: should throw exception when enrollment is null"() {
@@ -90,10 +90,13 @@ class CreateParticipationMethodTest extends SpockTest {
         given: "Create isolated mocks"
         Shift testShift = Mock(Shift)
         Activity testActivity = Mock(Activity)
+        Enrollment testEnrollment = Mock(Enrollment)
         
         and: "Wire them up"
         testShift.getActivity() >> testActivity
         testShift.getParticipations() >> [otherParticipation]
+        testEnrollment.getVolunteer() >> volunteer
+        testEnrollment.getShifts() >> [testShift]
         
         testActivity.getParticipantsNumberLimit() >> 3
         testActivity.getApplicationDeadline() >> TWO_DAYS_AGO
@@ -102,7 +105,7 @@ class CreateParticipationMethodTest extends SpockTest {
         otherParticipation.getVolunteer() >> volunteer
 
         when:
-        new Participation(volunteer, enrollment, testShift, participationDto)
+        new Participation(testEnrollment, testShift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -121,7 +124,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberRating = null
 
         when:
-        new Participation(volunteer, enrollment, shift, participationDto)
+        new Participation(enrollment, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -140,7 +143,7 @@ class CreateParticipationMethodTest extends SpockTest {
         otherParticipation.getVolunteer() >> otherVolunteer
 
         when:
-        new Participation(volunteer, enrollment, shift, participationDto)
+        new Participation(enrollment, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -152,20 +155,22 @@ class CreateParticipationMethodTest extends SpockTest {
         Shift testShift = Mock(Shift)
         Activity testActivity = Mock(Activity)
         Participation anotherParticipation = Mock(Participation)
+        Enrollment testEnrollment = Mock(Enrollment)
 
         and: "Wire them up"
         testShift.getActivity() >> testActivity
         testShift.getParticipations() >> [otherParticipation, anotherParticipation]
+        testEnrollment.getVolunteer() >> volunteer
+        testEnrollment.getShifts() >> [testShift]
         
         testActivity.getParticipantsNumberLimit() >> 1
         testActivity.getApplicationDeadline() >> TWO_DAYS_AGO
         testActivity.getEndingDate() >> ONE_DAY_AGO
         
         otherParticipation.getVolunteer() >> otherVolunteer
-        volunteer.getParticipations() >> [otherParticipation]
 
         when:
-        new Participation(volunteer, enrollment, testShift, participationDto)
+        new Participation(testEnrollment, testShift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -185,7 +190,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberRating = rating
 
         when:
-        new Participation(volunteer, enrollment, shift, participationDto)
+        new Participation(enrollment, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -208,7 +213,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.volunteerRating = rating
 
         when:
-        new Participation(volunteer, enrollment, shift, participationDto)
+        new Participation(enrollment, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -268,7 +273,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.volunteerReview = review
 
         when:
-        new Participation(volunteer, enrollment, shift, participationDto)
+        new Participation(enrollment, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -291,7 +296,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberReview = review
 
         when:
-        new Participation(volunteer, enrollment, shift, participationDto)
+        new Participation(enrollment, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -301,6 +306,7 @@ class CreateParticipationMethodTest extends SpockTest {
         review << ["", "123456789", "a".repeat(MAX_REVIEW_LENGTH + 1)]
     }
     
+    @Unroll
     def "create participation and violate shift not null: review=#review"() {
         given:
         activity.getShifts() >> [shift]
@@ -313,14 +319,14 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberReview = review
 
         when:
-        new Participation(volunteer, enrollment, null, participationDto)
+        new Participation(enrollment, null, participationDto)
 
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.PARTICIPATION_SHIFT_NULL
 
         where:
-        review << ["", "123456789","a".repeat(MAX_REVIEW_LENGTH + 1)]
+        review << ["", "123456789", "a".repeat(MAX_REVIEW_LENGTH + 1)]
     }
     
     def "test participation dto setters and getters coverage"() {
@@ -559,24 +565,24 @@ class CreateParticipationMethodTest extends SpockTest {
         count == 3
     }
     
-    def "delete removes participation from both shift and volunteer"() {
-        given: "a participation with a mock shift and volunteer"
+    def "delete removes participation from shift and clears enrollment reference"() {
+        given: "a participation with a mock shift and enrollment"
         def participation = new Participation()
         def shift = Mock(Shift)
-        def volunteer = Mock(Volunteer)
+        def enrollment = Mock(Enrollment)
         
         participation.setShift(shift)
-        participation.setVolunteer(volunteer)
+        participation.setEnrollment(enrollment)
 
         when: "delete is called"
         participation.delete()
 
-        then: "it triggers removal methods on both dependencies"
+        then: "it triggers removal on shift and clears the enrollment's participation reference"
         1 * shift.removeParticipation(participation)
-        1 * volunteer.deleteParticipation(participation)
+        1 * enrollment.setParticipation(null)
     }
 
-    def "delete does not crash when shift and volunteer are null"() {
+    def "delete does not crash when shift and enrollment are null"() {
         given: "an empty participation"
         def participation = new Participation()
 
@@ -689,19 +695,21 @@ class CreateParticipationMethodTest extends SpockTest {
     }
     
     def "cannot create participation if enrollment does not contain the shift"() {
-        given: "a shift that is NOT in the enrollment"
+        given: "a local enrollment mock where the shift is NOT included"
+        def localEnrollment = Mock(Enrollment)
         def anotherShift = Mock(Shift)
-        enrollment.getShifts() >> [anotherShift] 
+        localEnrollment.getVolunteer() >> volunteer
+        localEnrollment.getShifts() >> [anotherShift]
         
         and: "valid activity dates to pass previous invariants"
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
 
-        when: "trying to create a participation with a shift not in the enrollment"
-        new Participation(volunteer, enrollment, shift, participationDto)
+        when:
+        new Participation(localEnrollment, shift, participationDto)
 
-        then: "a PARTICIPATION_SHIFT_NOT_IN_ENROLLMENT exception is thrown"
+        then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.PARTICIPATION_SHIFT_NOT_IN_ENROLLMENT
     }
@@ -716,7 +724,7 @@ class CreateParticipationMethodTest extends SpockTest {
         activity.getParticipantsNumberLimit() >> 3
 
         when: "creating the participation"
-        def result = new Participation(volunteer, enrollment, shift, participationDto)
+        def result = new Participation(enrollment, shift, participationDto)
 
         then: "no exception is thrown and the participation is created"
         result != null
@@ -731,7 +739,7 @@ class CreateParticipationMethodTest extends SpockTest {
         activity.getParticipantsNumberLimit() >> 3
 
         when: "creating a participation with a null enrollment"
-        def result = new Participation(volunteer, null, shift, participationDto)
+        def result = new Participation(null, shift, participationDto)
 
         then: "no exception is thrown (check is skipped)"
         result != null

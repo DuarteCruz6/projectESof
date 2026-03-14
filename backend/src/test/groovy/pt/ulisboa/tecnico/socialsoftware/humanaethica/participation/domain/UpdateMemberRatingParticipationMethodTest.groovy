@@ -45,7 +45,8 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         
         enrollment.getShifts() >> [shift]
         
-        participation = new Participation(volunteer, enrollment, shift, participationDto)
+        enrollment.getVolunteer() >> volunteer
+        participation = new Participation(enrollment, shift, participationDto)
 
         participationDtoUpdated = new ParticipationDto()
     }

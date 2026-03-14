@@ -70,13 +70,13 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         activityRepository.save(activity)
 
         def participationDto1 = new ParticipationDto()
-        def participation1 = new Participation(volunteerOne, enrollment1, shift, participationDto1)
+        def participation1 = new Participation(enrollment1, shift, participationDto1)
         participation1.setMemberRating(1)
         participation1.setMemberReview(MEMBER_REVIEW)
         participationRepository.save(participation1)
 
         def participationDto2 = new ParticipationDto()
-        def participation2 = new Participation(volunteerTwo, enrollment2, shift, participationDto2)
+        def participation2 = new Participation(enrollment2, shift, participationDto2)
         participation2.setMemberRating(2)
         participation2.setMemberReview(MEMBER_REVIEW)
         participationRepository.save(participation2)

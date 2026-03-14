@@ -17,9 +17,6 @@ public class Volunteer extends User {
     private List<Enrollment> enrollments = new ArrayList<>();
 
     @OneToMany(mappedBy = "volunteer")
-    private List<Participation> participations = new ArrayList<>();
-
-    @OneToMany(mappedBy = "volunteer")
     private List<Assessment> assessments = new ArrayList<>();
 
     @OneToMany(mappedBy = "volunteer")
@@ -53,19 +50,10 @@ public class Volunteer extends User {
     }
 
     public List<Participation> getParticipations() {
-        return participations;
-    }
-
-    public void setParticipations(List<Participation> participations) {
-        this.participations = participations;
-    }
-
-    public void addParticipation(Participation participation) {
-        this.participations.add(participation);
-    }
-
-    public void deleteParticipation(Participation participation) {
-        this.participations.remove(participation);
+        return this.enrollments.stream()
+            .filter(enrollment -> enrollment.getParticipation() != null)
+            .map(Enrollment::getParticipation)
+            .toList();
     }
 
     public List<Assessment> getAssessments() {

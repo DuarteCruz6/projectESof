@@ -120,7 +120,7 @@ class CreateShiftServiceTest extends SpockTest {
         
         and: "a participation exists"
         def participationDto = new ParticipationDto()
-        def participation = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, participationDto)
+        def participation = new Participation((Enrollment) enrollment, (Shift) shift, participationDto)
         participationRepository.save(participation)
 
         when:
@@ -139,7 +139,7 @@ class CreateShiftServiceTest extends SpockTest {
     
         and:
         def participationDto = new ParticipationDto()
-        def participation = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, participationDto)
+        def participation = new Participation((Enrollment) enrollment, (Shift) shift, participationDto)
         participationRepository.save(participation)
     
         when:
@@ -167,10 +167,10 @@ class CreateShiftServiceTest extends SpockTest {
         activityRepository.save(activity)
     
         and: "create participations linked to the enrollments"
-        def part1 = new Participation((Volunteer) volunteer, (Enrollment) enrollment, (Shift) shift, new ParticipationDto())
+        def part1 = new Participation((Enrollment) enrollment, (Shift) shift, new ParticipationDto())
         participationRepository.save(part1)
 
-        def part2 = new Participation((Volunteer) volunteer2, (Enrollment) enrollment2, (Shift) shift, new ParticipationDto())
+        def part2 = new Participation((Enrollment) enrollment2, (Shift) shift, new ParticipationDto())
         participationRepository.save(part2)
     
         when:

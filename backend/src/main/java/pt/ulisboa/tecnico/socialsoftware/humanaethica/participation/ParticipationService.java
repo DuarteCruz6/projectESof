@@ -93,10 +93,6 @@ public class ParticipationService {
     public ParticipationDto createParticipation(Integer shiftId, Integer enrollmentId, ParticipationDto participationDto) {
         if (participationDto == null) throw new HEException(PARTICIPATION_REQUIRES_INFORMATION);
 
-        if (participationDto.getVolunteerId() == null) throw new HEException(USER_NOT_FOUND);
-        Volunteer volunteer = (Volunteer) userRepository.findById(participationDto.getVolunteerId())
-                .orElseThrow(() -> new HEException(USER_NOT_FOUND, participationDto.getVolunteerId()));
-
         if (shiftId == null) throw new HEException(SHIFT_NOT_FOUND);
         Shift shift = shiftRepository.findById(shiftId)
                 .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
@@ -109,7 +105,7 @@ public class ParticipationService {
             throw new HEException(SHIFT_ACTIVITY_INVALID);
         }
 
-        Participation participation = new Participation(volunteer, enrollment, shift, participationDto);
+        Participation participation = new Participation(enrollment, shift, participationDto);
         participationRepository.save(participation);
 
         return new ParticipationDto(participation, User.Role.MEMBER);
