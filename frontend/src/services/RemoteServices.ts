@@ -15,6 +15,7 @@ import Enrollment from '@/models/enrollment/Enrollment';
 import Participation from '@/models/participation/Participation';
 import Assessment from '@/models/assessment/Assessment';
 import Report from '@/models/report/Report';
+import Shift from '@/models/shift/Shift';
 
 const httpClient = axios.create();
 httpClient.defaults.timeout = 100000;
@@ -469,6 +470,17 @@ export default class RemoteServices {
         throw Error(await this.errorMessage(error));
       });
   }
+  
+  static async getActivityShifts(activityId: number): Promise<Shift[]> {
+    return httpClient
+      .get(`/activities/${activityId}/shifts`)
+      .then((response) => {
+        return response.data.map((shift: any) => new Shift(shift));
+      })
+      .catch((error) => {
+        throw Error(error.response.data.message);
+      });
+  }  
 
   // Enrollment controller
 
