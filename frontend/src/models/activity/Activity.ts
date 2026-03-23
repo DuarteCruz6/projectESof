@@ -1,6 +1,7 @@
 import { ISOtoString } from '@/services/ConvertDateService';
 import Theme from '@/models/theme/Theme';
 import Institution from '@/models/institution/Institution';
+import Shift from '@/models/shift/Shift';
 
 export default class Activity {
   id: number | null = null;
@@ -11,6 +12,7 @@ export default class Activity {
   numberOfParticipations!: number;
   themes: Theme[] = [];
   institution!: Institution;
+  shifts: Shift[] = [];
   state!: string;
   creationDate!: string;
   description!: string;
@@ -32,6 +34,9 @@ export default class Activity {
       this.numberOfParticipations = jsonObj.numberOfParticipations;
       this.themes = jsonObj.themes.map((themes: Theme) => {
         return new Theme(themes);
+      });
+      this.shifts = jsonObj.shifts.map((shift: Shift) => {
+        return new Shift(shift);
       });
       this.institution = jsonObj.institution;
       this.state = jsonObj.state;
