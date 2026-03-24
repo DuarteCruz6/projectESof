@@ -3,7 +3,14 @@
     <v-card-title>
       <span>Manage Shifts</span>
       <v-spacer></v-spacer>
-      <v-btn color="primary" dark @click="newShift" data-cy="newShiftButton" class="mr-2">
+      <v-btn 
+        color="primary" 
+        :dark="activityState === 'APPROVED'" 
+        @click="newShift" 
+        data-cy="newShiftButton" 
+        class="mr-2"
+        :disabled="activityState !== 'APPROVED'"
+      >
         New Shift
       </v-btn>
       <v-btn color="primary" dark @click="goBack" data-cy="backButton">
@@ -48,8 +55,9 @@ import ShiftDialog from './ShiftDialog.vue';
   },
 })
 export default class InstitutionActivityShiftsView extends Vue {
-  //Receives the activity ID from the route
+  //Receives the activity ID and state from the route
   @Prop({ type: String, required: true }) readonly activityId!: string;
+  @Prop({ type: String, required: false, default: 'REPORTED' }) readonly activityState!: string;
 
   shifts: Shift[] = [];
   currentShift: Shift | null = null;

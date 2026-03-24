@@ -158,7 +158,69 @@ describe('Shift', () => {
     cy.get('[data-cy="saveShiftButton"]').should('not.be.disabled');
 
     cy.logout();
+  });
+  
+  it('new shift button is disabled when activity is suspended', () => {
+    const ACTIVITY_NAME = 'Future Activity ' + Date.now();
+    const REGION = 'Lisbon';
+    const NUMBER = '5';
+    const DESCRIPTION = 'Description for the test';
+    const JUSTIFICATION = 'This is a valid suspension reason (10+ chars)';
+  
+    cy.demoMemberLogin();
+  
+    cy.intercept('POST', '/activities').as('createActivity');
+    cy.intercept('GET', '/users/*/getInstitution').as('getInstitution');
+    cy.intercept('PUT', '/activities/*/suspend/**').as('suspendActivityReq');
+  
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+    cy.wait('@getInstitution');
+  
+    cy.get('[data-cy="newActivity"]').click();
+    cy.get('[data-cy="nameInput"]').type(ACTIVITY_NAME);
+    cy.get('[data-cy="regionInput"]').type(REGION);
+    cy.get('[data-cy="participantsNumberInput"]').type(NUMBER);
+    cy.get('[data-cy="descriptionInput"]').type(DESCRIPTION);
+  
+    // Compute dates in the future
+    cy.get('#applicationDeadlineInput-wrapper').then($el => {
+      const vueInstance = $el[0].__vue__;
+      vueInstance.$emit('input', '2027-05-10T10:00:00+00:00');
     });
+    
+    cy.get('#startingDateInput-wrapper').then($el => {
+      const vueInstance = $el[0].__vue__;
+      vueInstance.$emit('input', '2027-05-15T10:00:00+00:00');
+    });
+    
+    cy.get('#endingDateInput-wrapper').then($el => {
+      const vueInstance = $el[0].__vue__;
+      vueInstance.$emit('input', '2027-05-20T10:00:00+00:00');
+    });
+    
+    cy.get('[data-cy="saveActivity"]').click();
+    cy.wait('@createActivity');
+    
+    // Suspends activity
+    cy.contains('td', ACTIVITY_NAME).parent().as('activityRow');
+  
+    cy.get('@activityRow').find('[data-cy="suspendButton"]').click();
+    cy.get('[data-cy="suspensionReasonInput"]').type(JUSTIFICATION);
+    cy.get('[data-cy="suspendActivity"]').click();
+    cy.wait('@suspendActivityReq');
+    
+    // Validates that the activity is now SUSPENDED in the table
+    cy.get('@activityRow').should('contain', 'SUSPENDED');
+    
+    // Navigates to shift management
+    cy.intercept('GET', '/activities/*/shifts').as('getShifts');
+    cy.get('@activityRow').find('[data-cy="manageShiftsButton"]').click();
+    cy.wait('@getShifts');
+    
+    // Verifies that the new shift button is disabled
+    cy.get('[data-cy="newShiftButton"]').should('be.disabled');
+  });
 
 	it('error when shift start date is after end date', () => {
     const ACTIVITY_NAME = 'Elderly Assistance';
