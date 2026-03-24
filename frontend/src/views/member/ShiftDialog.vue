@@ -10,7 +10,11 @@
             <v-col cols="12">
               <v-text-field
                 label="*Location"
-                :rules="[(v) => !!v || 'Location is required']"
+                :rules="[
+                  (v) => !!v || 'Location is required',
+                  (v) => v.length >= 20 || 'Location must be at least 20 characters',
+                  (v) => v.length <= 200 || 'Location must be at most 200 characters'
+                ]"
                 required
                 v-model="editShift.location"
                 data-cy="locationInput"
@@ -97,6 +101,8 @@ export default class ShiftDialog extends Vue {
   get canSave(): boolean {
     return (
       !!this.editShift.location &&
+      this.editShift.location.length >= 20 &&
+      this.editShift.location.length <= 200 &&
       !!this.editShift.participantsLimit &&
       !!this.editShift.startTime &&
       !!this.editShift.endTime
