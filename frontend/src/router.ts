@@ -26,6 +26,7 @@ import VolunteerView from '@/views/volunteer/VolunteerView.vue';
 import InstitutionActivityEnrollmentsView from '@/views/member/InstitutionActivityEnrollmentsView.vue';
 import InstitutionAssessmentsView from '@/views/member/InstitutionAssessmentsView.vue';
 import VolunteerEnrollmentsView from '@/views/volunteer/VolunteerEnrollmentsView.vue';
+import InstitutionActivityShiftsView from '@/views/member/InstitutionActivityShiftsView.vue';
 
 Vue.use(Router);
 
@@ -141,6 +142,16 @@ const router = new Router({
           meta: {
             requiredAuth: 'None',
             title: APP_NAME + ' - Manage Activities - Member',
+          },
+        },
+        {
+          path: 'activities/:activityId/shifts',
+          name: 'activity-shifts',
+          component: InstitutionActivityShiftsView,
+          props: true,
+          meta: {
+            requiredAuth: 'None',
+            title: APP_NAME + ' - Manage Activity\'s Shifts - Member',
           },
         },
         {

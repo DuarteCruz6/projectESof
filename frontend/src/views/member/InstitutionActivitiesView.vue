@@ -48,6 +48,21 @@
           </template>
           <span>Edit Activity</span>
         </v-tooltip>
+
+        <v-tooltip bottom>
+          <template v-slot:activator="{ on }">
+            <v-icon
+              class="mr-2 action-button"
+              @click="manageShifts(item)"
+              v-on="on"
+              data-cy="manageShiftsButton"
+            >
+              fas fa-calendar-alt
+            </v-icon>
+          </template>
+          <span>Manage Shifts</span>
+        </v-tooltip>
+        
         <v-tooltip bottom>
           <template v-slot:activator="{ on }">
             <v-icon
@@ -260,6 +275,14 @@ export default class InstitutionActivitiesView extends Vue {
   async showEnrollments(activity: Activity) {
     await this.$store.dispatch('setActivity', activity);
     await this.$router.push({ name: 'activity-enrollments' });
+  }
+
+  manageShifts(activity: Activity) {
+    // Navigates to the activity shifts view
+    this.$router.push({
+      name: 'activity-shifts',
+      params: { activityId: String(activity.id) }
+    });
   }
 }
 </script>
