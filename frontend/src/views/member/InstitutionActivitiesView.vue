@@ -9,6 +9,9 @@
       :mobile-breakpoint="0"
       data-cy="memberActivitiesTable"
     >
+      <template v-slot:[`item.shiftsCapacity`]="{ item }">
+      {{ calculateShiftsRatio(item) }}
+      </template>
       <template v-slot:top>
         <v-card-title>
           <v-text-field
@@ -153,6 +156,12 @@ export default class InstitutionActivitiesView extends Vue {
       width: '5%',
     },
     {
+      text: 'Shifts Capacity',
+      value: 'shiftsCapacity',
+      align: 'left',
+      width: '5%',
+    },
+    {
       text: 'Applications',
       value: 'numberOfEnrollments',
       align: 'left',
@@ -284,6 +293,15 @@ export default class InstitutionActivitiesView extends Vue {
       params: { activityId: String(activity.id) }
     });
   }
+  
+  calculateShiftsRatio(activity: Activity): string {
+     const totalShiftsCapacity = (activity.shifts || []).reduce((acc, shift) => {
+       return acc + (shift.participantsLimit || 0);
+     }, 0);
+     
+     return `${totalShiftsCapacity}/${activity.participantsNumberLimit}`;
+   }
+  
 }
 </script>
 
