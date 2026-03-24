@@ -290,7 +290,10 @@ export default class InstitutionActivitiesView extends Vue {
     // Navigates to the activity shifts view
     this.$router.push({
       name: 'activity-shifts',
-      params: { activityId: String(activity.id) }
+      params: {
+        activityId: String(activity.id),
+        activityState: activity.state
+      }
     });
   }
   
