@@ -3,6 +3,9 @@
     <v-card-title>
       <span>Manage Shifts</span>
       <v-spacer></v-spacer>
+      <v-btn color="primary" dark @click="newShift" data-cy="newShiftButton" class="mr-2">
+        New Shift
+      </v-btn>
       <v-btn color="primary" dark @click="goBack" data-cy="backButton">
         Back to Activities
       </v-btn>
@@ -21,6 +24,15 @@
         </template>
       </v-data-table>
     </v-card-text>
+
+    <shift-dialog
+      v-if="currentShift"
+      v-model="shiftDialog"
+      :shift="currentShift"
+      :activityId="Number(activityId)"
+      v-on:save-shift="onSaveShift"
+      v-on:close-shift-dialog="onCloseDialog"
+    />
   </v-card>
 </template>
 
@@ -28,13 +40,20 @@
 import { Component, Vue, Prop } from 'vue-property-decorator';
 import RemoteServices from '@/services/RemoteServices';
 import Shift from '@/models/shift/Shift';
+import ShiftDialog from './ShiftDialog.vue';
 
-@Component
+@Component({
+  components: {
+    'shift-dialog': ShiftDialog,
+  },
+})
 export default class InstitutionActivityShiftsView extends Vue {
   //Receives the activity ID from the route
   @Prop({ type: String, required: true }) readonly activityId!: string;
 
   shifts: Shift[] = [];
+  currentShift: Shift | null = null;
+  shiftDialog: boolean = false;
   
   headers = [
     { text: 'Start Time', value: 'formattedStartTime', align: 'left', sortable: true },
@@ -62,6 +81,25 @@ export default class InstitutionActivityShiftsView extends Vue {
   // Navigates back to the institution's activity list
   goBack() {
     this.$router.push({ name: 'institution-activities' });
+  }
+
+  // Opens the dialog to create a new shift
+  newShift() {
+    this.currentShift = new Shift();
+    this.shiftDialog = true;
+  }
+
+  // Handles saving a shift emitted from the dialog
+  onSaveShift(shift: Shift) {
+    this.shifts.unshift(shift);
+    this.shiftDialog = false;
+    this.currentShift = null;
+  }
+
+  // Handles closing the dialog
+  onCloseDialog() {
+    this.currentShift = null;
+    this.shiftDialog = false;
   }
 }
 </script>
