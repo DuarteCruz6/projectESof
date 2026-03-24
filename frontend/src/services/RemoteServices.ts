@@ -471,14 +471,27 @@ export default class RemoteServices {
       });
   }
   
+  // Shift Controller
+
+  static async createShift(activityId: number, shift: Shift): Promise<Shift> {
+    return httpClient
+      .post(`/activities/${activityId}/shift`, shift)
+      .then((response) => {
+        return new Shift(response.data);
+      })
+      .catch(async (error) => {
+        throw Error(await this.errorMessage(error));
+      });
+  }
+  
   static async getActivityShifts(activityId: number): Promise<Shift[]> {
     return httpClient
       .get(`/activities/${activityId}/shifts`)
       .then((response) => {
         return response.data.map((shift: any) => new Shift(shift));
       })
-      .catch((error) => {
-        throw Error(error.response.data.message);
+      .catch(async (error) => {
+        throw Error(await this.errorMessage(error));
       });
   }  
 
