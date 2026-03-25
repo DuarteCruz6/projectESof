@@ -27,6 +27,7 @@ class UpdateEnrollmentMethodTest extends SpockTest {
     def activity2
     def enrollmentTwo
     def volunteer
+    def shift
 
     def setup() {
         given:
@@ -35,7 +36,7 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         and:
         volunteer = createVolunteer(USER_1_NAME, USER_1_PASSWORD, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         and:
-        def shift = Mock(Shift)
+        shift = Mock(Shift)
         shift.getActivity() >> activity
         and:
         enrollment = createEnrollment(volunteer, List.of(shift), ENROLLMENT_MOTIVATION_1)
@@ -47,7 +48,7 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         given:
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
         when:
-        enrollment.update(enrollmentDtoEdit)
+        enrollment.update(enrollmentDtoEdit, List.of(shift))
         then: "checks results"
         enrollment.getMotivation() == ENROLLMENT_MOTIVATION_2
         enrollment.enrollmentDateTime.isBefore(LocalDateTime.now())
@@ -61,7 +62,7 @@ class UpdateEnrollmentMethodTest extends SpockTest {
       enrollmentDtoEdit.motivation = motivation
 
       when:
-      enrollment.update(enrollmentDtoEdit)
+      enrollment.update(enrollmentDtoEdit, List.of(shift))
 
       then:
       def error = thrown(HEException)
@@ -91,7 +92,7 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
 
         when:
-        enrollmentTwo.update(enrollmentDtoEdit)
+        enrollmentTwo.update(enrollmentDtoEdit, List.of(shift2))
 
         then:
         def error = thrown(HEException)

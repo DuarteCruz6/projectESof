@@ -38,6 +38,7 @@ class UpdateEnrollmentServiceTest extends SpockTest {
         given: "an enrollment dto"
         def editedEnrollmentDto = new EnrollmentDto()
         editedEnrollmentDto.motivation = ENROLLMENT_MOTIVATION_2
+        editedEnrollmentDto.shiftIds = [shift.id]
 
         when:
         def result = enrollmentService.updateEnrollment(enrollment.id, editedEnrollmentDto)
@@ -59,6 +60,7 @@ class UpdateEnrollmentServiceTest extends SpockTest {
         given: "an enrollment dto"
         def editedEnrollmentDto = new EnrollmentDto()
         editedEnrollmentDto.motivation = motivation
+        editedEnrollmentDto.shiftIds = [shift.id]
 
         when:
         enrollmentService.updateEnrollment(getEnrollmentId(enrollmentId), editedEnrollmentDto)

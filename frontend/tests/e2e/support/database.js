@@ -105,6 +105,14 @@ Cypress.Commands.add('createDatabaseInfoForEnrollments', () => {
     credentials: credentials,
   })
   cy.task('queryDatabase', {
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(4, tomorrow.toISOString(), tomorrow.toISOString(), 1, 1),
+    credentials: credentials,
+  })
+  cy.task('queryDatabase', {
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(5, tomorrow.toISOString(), tomorrow.toISOString(), 1, 1),
+    credentials: credentials,
+  })
+  cy.task('queryDatabase', {
     query: "INSERT INTO " + ACTIVITY_COLUMNS + generateActivityTuple(2, "A2", "Enrollment is open and it is already enrolled", tomorrow.toISOString(), tomorrow.toISOString(),
       tomorrow.toISOString(), 1, 1),
     credentials: credentials,

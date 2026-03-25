@@ -51,6 +51,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         and:
         def enrollmentDtoEdit = new EnrollmentDto()
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        enrollmentDtoEdit.shiftIds = [shift.id]
 
         when: 'then volunteer edits the enrollment'
         def response = webClient.put()
@@ -78,6 +79,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         and:
         def enrollmentDtoEdit = new EnrollmentDto()  
         enrollmentDtoEdit.motivation = ""
+        enrollmentDtoEdit.shiftIds = [shift.id]
 
         when: 'the volunteer edits the enrollment'
         webClient.put()
@@ -107,6 +109,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         and:
         def enrollmentDtoEdit = new EnrollmentDto()
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        enrollmentDtoEdit.shiftIds = [shift.id]
 
         when: 'the member edits the enrollment'
         webClient.put()
@@ -133,6 +136,7 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         and:
         def enrollmentDtoEdit = new EnrollmentDto()
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
+        enrollmentDtoEdit.shiftIds = [shift.id]
 
         when: 'the admin edits the enrollment'
         webClient.put()

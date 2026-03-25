@@ -38,6 +38,7 @@ public class EnrollmentService {
 
         return activity.getShifts().stream()
                 .flatMap(shift -> shift.getEnrollments().stream())
+                .distinct()
                 .sorted(Comparator.comparing(Enrollment::getEnrollmentDateTime))
                 .map(EnrollmentDto::new)
                 .toList();
@@ -92,7 +93,12 @@ public class EnrollmentService {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new HEException(ENROLLMENT_NOT_FOUND, enrollmentId));
 
-        enrollment.update(enrollmentDto);
+        List<Shift> newShifts = enrollmentDto.getShiftIds().stream()
+                .map(shiftId -> shiftRepository.findById(shiftId)
+                        .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId)))
+                .toList();
+
+        enrollment.update(enrollmentDto, newShifts);
 
         return new EnrollmentDto(enrollment);
 
