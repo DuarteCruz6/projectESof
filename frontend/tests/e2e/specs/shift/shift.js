@@ -285,4 +285,80 @@ describe('Shift', () => {
 
     cy.logout();
   });
+	
+	it('prevents creating shifts when total participants limit exceeds activity limit', () => {   
+    const ACTIVITY_NAME = 'Elderly Assistance';
+    const REGION = 'Lisbon';
+    const ACTIVITY_PARTICIPANTS_LIMIT = '2';
+    const DESCRIPTION = 'Play card games with elderly over 80';
+
+    const LOCATION = 'Lisbon City Centre Hall';
+    const FIRST_SHIFT_LIMIT = '1';
+    const INVALID_SHIFT_LIMIT = '2'; // invalid shift limit, FIRST_SHIFT_LIMIT + 2 exceeds activity limit of ACTIVITY_PARTICIPANTS_LIMIT(2)
+
+    cy.demoMemberLogin();
+
+    cy.intercept('POST', '/activities').as('createActivity');
+    cy.intercept('GET', '/users/*/getInstitution').as('getInstitution');
+    cy.intercept('GET', '/themes/availableThemes').as('availableThemes');
+
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+    cy.wait('@getInstitution');
+    
+    // Create a new activity with a max number of participants set to 2
+    cy.get('[data-cy="newActivity"]').click();
+    cy.wait('@availableThemes');
+
+    cy.get('[data-cy="nameInput"]').type(ACTIVITY_NAME);
+    cy.get('[data-cy="regionInput"]').type(REGION);
+    cy.get('[data-cy="participantsNumberInput"]').type(ACTIVITY_PARTICIPANTS_LIMIT);
+    cy.get('[data-cy="descriptionInput"]').type(DESCRIPTION);
+
+    cy.get('#applicationDeadlineInput-input').click();
+    cy.get('#applicationDeadlineInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(0).click({force: true});
+    cy.get('#startingDateInput-input').click();
+    cy.get('#startingDateInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(1).click({force: true});
+    cy.get('#endingDateInput-input').click();
+    cy.get('#endingDateInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(3).click({force: true});
+
+    cy.get('[data-cy="saveActivity"]').click();
+    cy.wait('@createActivity');
+
+    cy.intercept('GET', '/activities/*/shifts').as('getShifts');
+    cy.intercept('POST', '/activities/*/shift').as('createShift');
+
+    cy.get('[data-cy="manageShiftsButton"]').first().click();
+    cy.wait('@getShifts');
+    
+    //create a Shift with a participants limit of 1
+    cy.get('[data-cy="newShiftButton"]').click();
+    cy.get('[data-cy="locationInput"]').type(LOCATION);
+    cy.get('#startTimeInput-input').click();
+    cy.get('#startTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(1).click({force: true});
+    cy.get('#endTimeInput-input').click();
+    cy.get('#endTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(2).click({force: true });
+    cy.get('[data-cy="participantsLimitInput"]').type(FIRST_SHIFT_LIMIT);
+
+    cy.get('[data-cy="saveShiftButton"]').click();
+    cy.wait('@createShift');
+    
+    //create a Shift with a participants limit of 2 (invalid, 1+2 exceeds activity limit of 2)
+    cy.get('[data-cy="newShiftButton"]').click();
+    cy.get('[data-cy="locationInput"]').type(LOCATION);
+    cy.get('#startTimeInput-input').click();
+    cy.get('#startTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(1).click({force: true});
+    cy.get('#endTimeInput-input').click();
+    cy.get('#endTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(2).click({force: true });
+    cy.get('[data-cy="participantsLimitInput"]').type(INVALID_SHIFT_LIMIT);
+    
+    //verify that the save button is disabled due to the invalid shift limit
+    cy.get('[data-cy="saveShiftButton"]').click().click({ force: true });
+    cy.wait('@createShift');
+
+    cy.get('[data-cy="errorMessage"]').should('be.visible');
+
+		cy.get('body').type('{esc}');
+    cy.logout();
+  });
 });
