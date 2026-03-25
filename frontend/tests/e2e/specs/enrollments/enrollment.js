@@ -9,7 +9,7 @@ describe('Enrollment', () => {
     cy.deleteAllButArs()
   });
 
-  it.skip('create enrollment', () => {
+it('create enrollment', () => {
     const MOTIVATION = 'I am very keen to help other people.';
 
     cy.intercept('POST', '/enrollments').as('enroll');
@@ -24,8 +24,8 @@ describe('Enrollment', () => {
       .should('have.length', 3)
       .eq(0)
       .children()
-      .should('have.length', 13)
-      .eq(3)
+      .should('have.length', 14)
+      .eq(4)
       .should('contain', 0)
     cy.logout();
 
@@ -35,6 +35,18 @@ describe('Enrollment', () => {
     cy.get('[data-cy="volunteerActivitiesTable"] tbody tr')
       .eq(0)
       .find('[data-cy="applyButton"]').click();
+      
+    cy.get('[data-cy="shiftMultipleSelect"]').click();
+    
+    cy.get('[role="listbox"] .v-list-item').should('have.length', 3);
+    
+    cy.get('[role="listbox"] .v-list-item').eq(0).click(); // Selects Shift 1
+    cy.get('[role="listbox"] .v-list-item').eq(1).click(); // Selects Shift 2
+    
+    cy.get('body').type('{esc}');
+
+    cy.get('[data-cy="shiftMultipleSelect"]').parent().find('.v-chip').should('have.length', 2);
+
     cy.get('[data-cy="motivationInput"]').type(MOTIVATION);
     cy.get('[data-cy="saveEnrollment"]').click()
     cy.wait('@enroll')
@@ -48,7 +60,7 @@ describe('Enrollment', () => {
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
       .eq(0)
       .children()
-      .eq(3)
+      .eq(4)
       .should('contain', 1)
 
     // open enrollments view for first activity

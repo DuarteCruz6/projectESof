@@ -41,8 +41,12 @@ public class Enrollment {
         verifyInvariants();
     }
 
-    public void update(EnrollmentDto enrollmentDto) {
+    public void update(EnrollmentDto enrollmentDto, List<Shift> newShifts) {
         setMotivation(enrollmentDto.getMotivation());
+
+        this.shifts.forEach(shift -> shift.removeEnrollment(this));
+        this.shifts.clear();
+        newShifts.forEach(this::addShift);
 
         editOrDeleteEnrollmentBeforeDeadline();
         verifyInvariants();

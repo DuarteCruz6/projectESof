@@ -146,9 +146,10 @@
         </template>
       </v-data-table>
       <enrollment-dialog
-        v-if="currentEnrollment && editEnrollmentDialog"
+        v-if="currentEnrollment && editEnrollmentDialog && currentActivtiy"
         v-model="editEnrollmentDialog"
         :enrollment="currentEnrollment"
+        :activity="currentActivtiy"
         v-on:update-enrollment="onUpdateEnrollment"
         v-on:close-enrollment-dialog="onCloseEnrollmentDialog"
       />
@@ -401,18 +402,21 @@ export default class VolunteerEnrollmentsView extends Vue {
       (e: Enrollment) => e.activityId == activity.id,
     );
     this.currentEnrollment = this.enrollments[index];
+    this.currentActivtiy = activity;
     this.editEnrollmentDialog = true;
   }
 
   onCloseEnrollmentDialog() {
     this.editEnrollmentDialog = false;
     this.currentEnrollment = null;
+    this.currentActivtiy = null;
   }
 
   async onUpdateEnrollment(enrollment: Enrollment) {
     this.enrollments.push(enrollment);
     this.editEnrollmentDialog = false;
     this.currentEnrollment = null;
+    this.currentActivtiy = null;
     this.enrollments = await RemoteServices.getVolunteerEnrollments();
   }
 

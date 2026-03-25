@@ -104,9 +104,10 @@
         </template>
       </v-data-table>
       <enrollment-dialog
-        v-if="currentEnrollment && editEnrollmentDialog"
+        v-if="currentEnrollment && editEnrollmentDialog && currentActivtiy"
         v-model="editEnrollmentDialog"
         :enrollment="currentEnrollment"
+        :activity="currentActivtiy"
         v-on:save-enrollment="onSaveEnrollment"
         v-on:close-enrollment-dialog="onCloseEnrollmentDialog"
       />
@@ -273,12 +274,14 @@ export default class VolunteerActivitiesView extends Vue {
   applyForActivity(activity: Activity) {
     this.currentEnrollment = new Enrollment();
     this.currentEnrollment.activityId = activity.id;
+    this.currentActivtiy = activity;
     this.editEnrollmentDialog = true;
   }
 
   onCloseEnrollmentDialog() {
     this.editEnrollmentDialog = false;
     this.currentEnrollment = null;
+    this.currentActivtiy = null;
   }
 
   async onSaveEnrollment(enrollment: Enrollment) {

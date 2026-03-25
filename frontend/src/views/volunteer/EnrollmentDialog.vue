@@ -14,6 +14,19 @@
         <v-form ref="form" lazy-validation>
           <v-row>
             <v-col cols="12">
+              <v-select
+                v-model="editEnrollment.shiftIds"
+                :items="availableShifts"
+                label="*Shifts"
+                multiple
+                chips
+                data-cy="shiftMultipleSelect"
+                :rules="[(v) => v.length > 0 || 'Selecting at least one shift is required']"
+                required
+              ></v-select>
+            </v-col>
+
+            <v-col cols="12">
               <v-textarea
                 label="*Motivation"
                 :rules="[(v) => !!v || 'Motivation is required']"
@@ -54,6 +67,7 @@ import { Vue, Component, Prop, Model } from 'vue-property-decorator';
 import RemoteServices from '@/services/RemoteServices';
 import { ISOtoString } from '@/services/ConvertDateService';
 import Enrollment from '@/models/enrollment/Enrollment';
+import Activity from '@/models/activity/Activity';
 
 @Component({
   methods: { ISOtoString },
@@ -61,6 +75,7 @@ import Enrollment from '@/models/enrollment/Enrollment';
 export default class EnrollmentDialog extends Vue {
   @Model('dialog', Boolean) dialog!: boolean;
   @Prop({ type: Enrollment, required: true }) readonly enrollment!: Enrollment;
+  @Prop({ type: Activity, required: true }) readonly activity!: Activity;
 
   editEnrollment: Enrollment = new Enrollment();
 
@@ -68,10 +83,19 @@ export default class EnrollmentDialog extends Vue {
     this.editEnrollment = new Enrollment(this.enrollment);
   }
 
+  get availableShifts() {
+    return this.activity.shifts.map(shift => ({
+      text: `${shift.location} - ${shift.formattedStartTime} to ${shift.formattedEndTime}`,
+      value: shift.id
+    }));
+  }
+
   get canSave(): boolean {
     return (
       !!this.editEnrollment.motivation &&
-      this.editEnrollment.motivation.length >= 10
+      this.editEnrollment.motivation.length >= 10 &&
+      this.editEnrollment.shiftIds &&
+      this.editEnrollment.shiftIds.length > 0
     );
   }
 
