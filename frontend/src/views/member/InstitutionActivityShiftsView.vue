@@ -27,7 +27,7 @@
         data-cy="shiftsTable"
       >
         <template v-slot:[`item.participantsLimit`]="{ item }">
-          {{ item.currentParticipants || 0 }} / {{ item.participantsLimit }}
+          {{ item.participantsLimit }}
         </template>
       </v-data-table>
     </v-card-text>
