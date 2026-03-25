@@ -87,6 +87,9 @@ describe('Shift', () => {
       .eq(0).children().eq(1).invoke('text').should('not.be.empty');
 
     cy.get('[data-cy="shiftsTable"] tbody tr')
+      .eq(0).children().eq(2).should('contain', PARTICIPANTS_LIMIT);
+
+    cy.get('[data-cy="shiftsTable"] tbody tr')
       .eq(0).children().eq(3).should('contain', LOCATION);
 
     cy.logout();
