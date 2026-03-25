@@ -361,4 +361,107 @@ describe('Shift', () => {
 		cy.get('body').type('{esc}');
     cy.logout();
   });
+
+it('error when shift dates are not within activity dates', () => {
+    const ACTIVITY_NAME = 'Elderly Assistance';
+    const REGION = 'Lisbon';
+    const NUMBER = '5';
+    const DESCRIPTION = 'Play card games with elderly over 80';
+
+    const LOCATION = 'Lisbon City Centre Hall';
+    const PARTICIPANTS_LIMIT = '3';
+
+    cy.demoMemberLogin();
+
+    cy.intercept('POST', '/activities').as('createActivity');
+    cy.intercept('GET', '/users/*/getInstitution').as('getInstitution');
+    cy.intercept('GET', '/themes/availableThemes').as('availableThemes');
+
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+    cy.wait('@getInstitution');
+
+    cy.get('[data-cy="newActivity"]').click();
+    cy.wait('@availableThemes');
+
+    cy.get('[data-cy="nameInput"]').type(ACTIVITY_NAME);
+    cy.get('[data-cy="regionInput"]').type(REGION);
+    cy.get('[data-cy="participantsNumberInput"]').type(NUMBER);
+    cy.get('[data-cy="descriptionInput"]').type(DESCRIPTION);
+
+    // activity: deadline=eq(0), start=eq(1), end=eq(3)
+    cy.get('#applicationDeadlineInput-input').click();
+    cy.get('#applicationDeadlineInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(0).click({force: true});
+    cy.get('#startingDateInput-input').click();
+    cy.get('#startingDateInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(1).click({force: true});
+    cy.get('#endingDateInput-input').click();
+    cy.get('#endingDateInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(3).click({force: true});
+
+    cy.get('[data-cy="saveActivity"]').click();
+    cy.wait('@createActivity');
+
+    cy.intercept('GET', '/activities/*/shifts').as('getShifts');
+
+    cy.get('[data-cy="manageShiftsButton"]').first().click();
+    cy.wait('@getShifts');
+
+    // scenario 1: shift start before activity start (eq(0) < activity start eq(1))
+    cy.intercept('POST', '/activities/*/shift').as('createShift1');
+    cy.get('[data-cy="newShiftButton"]').click();
+    
+    cy.get('#startTimeInput-input').click();
+    cy.get('#startTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(0).click({force: true});
+    cy.get('#endTimeInput-input').click();
+    cy.get('#endTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(2).click({force: true});
+    
+    cy.get('[data-cy="locationInput"]').clear().type(LOCATION);
+    cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT); 
+
+    cy.get('[data-cy="saveShiftButton"]').click();
+    cy.wait('@createShift1');
+    
+    cy.get('[data-cy="errorMessage"]').should('be.visible');
+    cy.get('body').type('{esc}');
+    cy.contains('button', 'Close').click();
+
+    // scenario 2: shift end after activity end (eq(4) > activity end eq(3))
+    cy.intercept('POST', '/activities/*/shift').as('createShift2');
+    cy.get('[data-cy="newShiftButton"]').click();
+    
+    cy.get('#startTimeInput-input').click();
+    cy.get('#startTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(2).click({force: true});
+    cy.get('#endTimeInput-input').click();
+    cy.get('#endTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(4).click({force: true});
+    
+    cy.get('[data-cy="locationInput"]').clear().type(LOCATION);
+    cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT); 
+
+    cy.get('[data-cy="saveShiftButton"]').click();
+    cy.wait('@createShift2');
+    
+    cy.get('[data-cy="errorMessage"]').should('be.visible');
+    cy.get('body').type('{esc}');
+    cy.contains('button', 'Close').click();
+
+    // scenario 3: both shift dates outside activity dates (eq(0) and eq(4))
+    cy.intercept('POST', '/activities/*/shift').as('createShift3');
+    cy.get('[data-cy="newShiftButton"]').click();
+    
+    cy.get('#startTimeInput-input').click();
+    cy.get('#startTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(0).click({force: true});
+    cy.get('#endTimeInput-input').click();
+    cy.get('#endTimeInput-wrapper.date-time-picker').find('.datepicker-day-text').eq(4).click({force: true});
+    
+    cy.get('[data-cy="locationInput"]').clear().type(LOCATION);
+    cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT); 
+
+    cy.get('[data-cy="saveShiftButton"]').click();
+    cy.wait('@createShift3');
+    
+    cy.get('[data-cy="errorMessage"]').should('be.visible');
+    cy.get('body').type('{esc}');
+    cy.contains('button', 'Close').click();
+
+    cy.logout();
+  });
 });
