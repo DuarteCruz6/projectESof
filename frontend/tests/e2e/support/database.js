@@ -27,6 +27,18 @@ const yesterday = new Date(now);
 yesterday.setDate(now.getDate() - 1);
 const dayBeforeYesterday = new Date(now);
 dayBeforeYesterday.setDate(now.getDate() - 2);
+const hour1start = new Date(tomorrow);
+hour1start.setHours(9, 0, 0, 0);
+const hour1end = new Date(tomorrow);
+hour1end.setHours(11, 0, 0, 0);
+const hour2start = new Date(tomorrow);
+hour2start.setHours(10, 0, 0, 0);
+const hour2end = new Date(tomorrow);
+hour2end.setHours(12, 0, 0, 0);
+const hour3start = new Date(tomorrow);
+hour3start.setHours(13, 0, 0, 0);
+const hour3end = new Date(tomorrow);
+hour3end.setHours(15, 0, 0, 0);
 
 Cypress.Commands.add('deleteAllButArs', () => {
   cy.task('queryDatabase', {
@@ -96,20 +108,20 @@ Cypress.Commands.add('createDemoEntities', () => {
 
 Cypress.Commands.add('createDatabaseInfoForEnrollments', () => {
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + ACTIVITY_COLUMNS + generateActivityTuple(1, "A1", "Enrollment is open", tomorrow.toISOString(), tomorrow.toISOString(),
-      tomorrow.toISOString(), 1, 1),
+    query: "INSERT INTO " + ACTIVITY_COLUMNS + generateActivityTuple(1, "A1", "Enrollment is open", tomorrow.toISOString(), hour1start.toISOString(),
+      hour3end.toISOString(), 1, 1),
     credentials: credentials,
   })
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(1, tomorrow.toISOString(), tomorrow.toISOString(), 1, 1),
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(1, hour1end.toISOString(), hour1start.toISOString(), 1, 1),
     credentials: credentials,
   })
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(4, tomorrow.toISOString(), tomorrow.toISOString(), 1, 1),
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(4, hour2end.toISOString(), hour2start.toISOString(), 1, 1),
     credentials: credentials,
   })
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(5, tomorrow.toISOString(), tomorrow.toISOString(), 1, 1),
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(5, hour3end.toISOString(), hour3start.toISOString(), 1, 1),
     credentials: credentials,
   })
   cy.task('queryDatabase', {

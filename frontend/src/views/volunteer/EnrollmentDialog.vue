@@ -90,12 +90,35 @@ export default class EnrollmentDialog extends Vue {
     }));
   }
 
+  get hasOverlap(): boolean {
+    if (!this.editEnrollment.shiftIds || this.editEnrollment.shiftIds.length < 2) return false;
+
+    const selectedShifts = this.activity.shifts.filter(shift => 
+      this.editEnrollment.shiftIds.includes(shift.id!)
+    );
+
+    for (let i = 0; i < selectedShifts.length; i++) {
+      for (let j = i + 1; j < selectedShifts.length; j++) {
+        const s1 = selectedShifts[i];
+        const s2 = selectedShifts[j];
+
+        // (Beginning1 < End2) && (Beginning2 < End1)
+        const overlap = new Date(s1.startTime).getTime() < new Date(s2.endTime).getTime() && 
+                        new Date(s2.startTime).getTime() < new Date(s1.endTime).getTime();
+        
+        if (overlap) return true;
+      }
+    }
+    return false;
+  }
+  
   get canSave(): boolean {
     return (
       !!this.editEnrollment.motivation &&
       this.editEnrollment.motivation.length >= 10 &&
       this.editEnrollment.shiftIds &&
-      this.editEnrollment.shiftIds.length > 0
+      this.editEnrollment.shiftIds.length > 0 &&
+      !this.hasOverlap
     );
   }
 
