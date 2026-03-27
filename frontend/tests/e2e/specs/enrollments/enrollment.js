@@ -41,7 +41,7 @@ it('create enrollment', () => {
     cy.get('[role="listbox"] .v-list-item').should('have.length', 3);
     
     cy.get('[role="listbox"] .v-list-item').eq(0).click(); // Selects Shift 1
-    cy.get('[role="listbox"] .v-list-item').eq(1).click(); // Selects Shift 2
+    cy.get('[role="listbox"] .v-list-item').eq(2).click(); // Selects non-overlapping shift
     
     cy.get('body').type('{esc}');
 
@@ -159,5 +159,41 @@ it('create enrollment', () => {
 
     cy.logout();
     
+  });
+  
+  it('verifies that selected shifts cannot have overlapping time periods', () => {
+    const MOTIVATION = 'Motivation with more than ten characters';
+
+    cy.demoVolunteerLogin();
+    cy.get('[data-cy="volunteerActivities"]').click();
+
+    // Create activity
+    cy.get('[data-cy="volunteerActivitiesTable"] tbody tr')
+      .eq(0)
+      .find('[data-cy="applyButton"]').click();
+    cy.get('[data-cy="motivationInput"]').type(MOTIVATION);
+
+    // Select the first shift
+    cy.get('[data-cy="shiftMultipleSelect"]').click();
+    cy.get('[role="listbox"] .v-list-item').eq(0).click();
+    
+    // The save button should be visible (only 1 shift, no overlap)
+    cy.get('[data-cy="saveEnrollment"]').should('be.visible');
+
+    // Select the second shift, that overlaps the first one
+    cy.get('[role="listbox"] .v-list-item').eq(1).click();
+    cy.get('body').type('{esc}');
+
+    // The button should disappear from the DOM (v-if="canSave")
+    cy.get('[data-cy="saveEnrollment"]').should('not.exist');
+
+    // Recuperation: Remove the overlapping shift and verify if the button returns
+    cy.get('[data-cy="shiftMultipleSelect"]').click();
+    cy.get('[role="listbox"] .v-list-item').eq(1).click();
+    cy.get('body').type('{esc}');
+    
+    cy.get('[data-cy="saveEnrollment"]').should('be.visible');
+
+    cy.logout();
   });
 });
