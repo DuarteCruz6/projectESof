@@ -116,10 +116,20 @@ export default class ParticipationSelectionDialog extends Vue {
     const allowedShiftIds = this.enrollment.shiftIds || [];
     return this.activity.shifts
       .filter((shift) => allowedShiftIds.includes(shift.id!))
-      .map((shift) => ({
-        text: `${shift.location} - ${shift.formattedStartTime} to ${shift.formattedEndTime}`,
-        value: shift.id!,
-      }));
+      .map((shift) => {
+        const currentParticipantsCount = this.participations.filter(
+          (p) => p.shiftId === shift.id
+        ).length;
+        
+        const isFull = currentParticipantsCount >= shift.participantsLimit;
+        
+        return {
+          text: `${shift.location} - ${shift.formattedStartTime} to ${shift.formattedEndTime}${isFull ? ' (FULL)' : ''}`,
+          value: shift.id!,
+          disabled: isFull,
+        };
+      })
+      .sort((a, b) => Number(a.disabled) - Number(b.disabled));
   }
 
   get isShiftValid(): boolean {

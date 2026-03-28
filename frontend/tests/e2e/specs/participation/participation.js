@@ -359,5 +359,43 @@ describe('Participation', () => {
 
   });
 
+  it('prevent participation when shift capacity is full', () => {
+    cy.intercept('GET', '/activities/*/enrollments').as('enrollments');
 
+    cy.demoMemberLogin();
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+
+    cy.contains('tr', 'A1').find('[data-cy="showEnrollments"]').click()
+    cy.wait('@enrollments');
+
+    // Shift 1 has a limit of 2, so we mock 2 existing participations for Shift 1.
+    cy.intercept('GET', '/activities/*/participations', {
+      statusCode: 200,
+      body: [
+        { id: 998, activityId: 1, shiftId: 1 },
+        { id: 999, activityId: 1, shiftId: 1 }
+      ]
+    }).as('getDialogParticipations');
+
+    cy.get('[data-cy="selectParticipantButton"]').first().click();
+
+    cy.wait('@getDialogParticipations');
+
+    // open shift selection dropdown
+    cy.get('[data-cy="participationShiftSelect"]').click();
+
+    // check that the shift option is disabled and marked as FULL
+    cy.get('[role="listbox"] .v-list-item')
+      .first()
+      .should('contain', '(FULL)')
+      .and('have.class', 'v-list-item--disabled');
+
+    // close dropdown
+    cy.get('body').type('{esc}');
+    
+    // close dialog and logout
+    cy.contains('button', 'Close').click();
+    cy.logout();
+  });
 });
