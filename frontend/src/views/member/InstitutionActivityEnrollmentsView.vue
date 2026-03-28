@@ -105,9 +105,11 @@
       </template>
     </v-data-table>
     <participation-selection-dialog
-      v-if="currentParticipation && editParticipationSelectionDialog"
+      v-if="currentParticipation && currentEnrollment && editParticipationSelectionDialog"
       v-model="editParticipationSelectionDialog"
       :participation="currentParticipation"
+      :enrollment="currentEnrollment"
+      :activity="activity"
       v-on:save-participation="onSaveParticipation"
       v-on:close-participation-dialog="onCloseParticipationDialog"
     />
@@ -143,6 +145,7 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
   search: string = '';
 
   currentParticipation: Participation | null = null;
+  currentEnrollment: Enrollment | null = null;
   editParticipationSelectionDialog: boolean = false;
   editParticipationDeletionDialog: boolean = false;
   showVolunteerRatingDialog: boolean = false;
@@ -220,33 +223,18 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
     );
 
     if (existingParticipation) {
+      this.currentEnrollment = enrollment;
       this.currentParticipation = existingParticipation;
       this.currentParticipation.activityId = activityId;
       this.currentParticipation.volunteerId = volunteerId;
       this.editParticipationSelectionDialog = true;
-    } else if (this.checkIfActivityHasEnded()) {
+    } else {
+      this.currentEnrollment = enrollment;
       this.currentParticipation = new Participation();
       this.currentParticipation.activityId = activityId;
       this.currentParticipation.volunteerId = volunteerId;
       this.editParticipationSelectionDialog = true;
-    } else {
-      this.createParticipation(activityId!, volunteerId!);
     }
-  }
-
-  async createParticipation(activityId: number, volunteerId: number) {
-    this.currentParticipation = new Participation();
-    this.currentParticipation.activityId = activityId;
-    this.currentParticipation.volunteerId = volunteerId;
-    await RemoteServices.createParticipation(
-      this.currentParticipation!.activityId!,
-      this.currentParticipation!,
-    );
-    this.currentParticipation = null;
-    this.enrollments = await RemoteServices.getActivityEnrollments(activityId!);
-    this.participations = await RemoteServices.getActivityParticipations(
-      activityId!,
-    );
   }
 
   checkIfActivityHasEnded() {
@@ -263,21 +251,18 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
 
   onCloseParticipationDialog() {
     this.currentParticipation = null;
+    this.currentEnrollment = null;
     this.editParticipationSelectionDialog = false;
     this.editParticipationDeletionDialog = false;
     this.showVolunteerRatingDialog = false;
   }
 
   async onSaveParticipation(participation: Participation) {
-    let enrollment = this.enrollments.find(
-      (e) => e.volunteerId === participation.volunteerId,
-    );
-    this.participations = await RemoteServices.getActivityParticipations(
-      participation.activityId,
-    );
-    if (enrollment) enrollment.participating = true;
+    this.participations = await RemoteServices.getActivityParticipations(this.activity.id);
+    this.enrollments = await RemoteServices.getActivityEnrollments(this.activity.id!);
 
     this.currentParticipation = null;
+    this.currentEnrollment = null;
     this.editParticipationSelectionDialog = false;
   }
 
